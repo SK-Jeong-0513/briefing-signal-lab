@@ -1,6 +1,7 @@
 """ChartConvert 앱의 요청 차단과 공개 전 규칙. git·렌더 없이 돈다.
 실행: python tests/test_chartconvert_app.py
 """
+import base64
 import http.client
 import json
 import os
@@ -88,6 +89,17 @@ def test_preview_without_charts_warns():
     assert len(data["warnings"]) == 2
 
 
+def test_preview_counts_dropped_pictures():
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n1234").decode()
+    md = MD + "\n![그림](a_assets/g.png)\n"
+    status, raw = call("/api/preview", {"text": md, "filename": "a.md", "files": [{"path": "a_assets/g.png", "data": png}]})
+    assert status == 200 and json.loads(raw)["pictures"] == 1
+    status, raw = call("/api/preview", {"text": md, "filename": "a.md"})
+    assert status == 400 and "이미지 폴더" in json.loads(raw)["error"]
+    status, raw = call("/api/preview", {"text": md, "filename": "a.md", "files": [{"path": "g.png", "data": "%%"}]})
+    assert status == 400
+
+
 def test_empty_file_is_an_error():
     status, raw = call("/api/preview", {"text": "  ", "filename": "a.md"})
     assert status == 400 and "빈 파일" in json.loads(raw)["error"]
@@ -106,6 +118,12 @@ def test_publish_rejects_bad_slug_before_any_write():
     before = set(convert.REPORTS.iterdir())
     status, _ = call("/api/publish", {"text": MD, "slug": "../x", "category": "경제", "confirmed": True})
     assert status == 400 and set(convert.REPORTS.iterdir()) == before
+
+
+def test_publish_lowercases_slug():
+    # 이름 검사를 통과해야 그다음 검사인 분류 오류까지 간다. 아무것도 쓰지 않는다.
+    status, raw = call("/api/publish", {"text": MD, "slug": "IONQ-3Q", "category": "", "confirmed": True})
+    assert status == 400 and "category" in json.loads(raw)["error"]
 
 
 def test_publish_requires_category_without_front_matter():

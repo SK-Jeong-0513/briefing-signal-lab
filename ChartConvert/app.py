@@ -23,7 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 PORT = int(os.environ.get("CHARTCONVERT_PORT", CONFIG["port"]))
 SITE_URL = CONFIG["site_url"].rstrip("/")
-MAX_BODY = 2 * 1024 * 1024  # 원고는 수십 KB 다. 그보다 훨씬 크면 잘못 올린 파일이다.
+MAX_BODY = 40 * 1024 * 1024  # 원고는 수십 KB, 함께 올리는 그림이 장당 수백 KB 다(base64 로 1.3배).
 PUBLISH_LOCK = threading.Lock()
 STATIC = {
     "/": ("app.html", "text/html; charset=utf-8"),
@@ -37,11 +37,21 @@ def suggest_slug(filename):
     return re.sub(r"[^a-z0-9]+", "-", stem).strip("-") if stem.isascii() else ""
 
 
+def received_files(data):
+    """앱이 보낸 그림 {상대 경로: base64} 를 바이트로."""
+    try:
+        return {f["path"]: base64.b64decode(f["data"], validate=True) for f in data.get("files") or []}
+    except (KeyError, TypeError, ValueError):
+        raise convert.ConvertError("함께 올린 그림을 읽지 못했습니다.")
+
+
 def preview(data):
     text = data.get("text") or ""
     if not text.strip():
         raise convert.ConvertError("빈 파일입니다.")
-    front, body = convert.check_draft(text)
+    files = received_files(data)
+    front, body = convert.check_draft(text, files)
+    pictures = len(convert.attach(body, files))
     blocks = convert.find_blocks(body)
     pngs = convert.render_png(blocks) if blocks else []
     h1 = re.search(r"^#\s+(.+)$", body, re.M)
@@ -58,14 +68,15 @@ def preview(data):
     doc_type = convert.front_value(front, "type") or "report"
     warnings = []
     if not blocks:
-        warnings.append("mermaid 차트가 없습니다. 글만 공개됩니다.")
+        warnings.append("mermaid 차트가 없습니다. 글만 공개됩니다." if not pictures
+                        else "mermaid 차트가 없습니다. 글과 원고 그림만 공개됩니다.")
     if doc_type == "report" and "출처" not in body:
         warnings.append("원고에 '출처'가 없습니다. 수치의 근거를 적어 두세요.")
     return {
         "title": title, "abstract": abstract, "category": convert.front_value(front, "category"),
         "doc_type": doc_type, "tags": tags, "has_front": front is not None,
         "slug": suggest_slug(data.get("filename")),
-        "charts": len(pngs), "warnings": warnings,
+        "charts": len(pngs), "pictures": pictures, "warnings": warnings,
         "images": ["data:image/png;base64," + base64.b64encode(p).decode() for p in pngs],
     }
 
@@ -74,8 +85,10 @@ def publish(data):
     if data.get("confirmed") is not True:
         raise convert.ConvertError("원고의 수치와 출처를 확인했다는 항목을 체크해 주세요.")
     tags = [t.strip() for t in (data.get("tags") or "").split(",") if t.strip()]
-    job = convert.prepare(data.get("text") or "", data.get("slug"), data.get("category"), tags,
-                          allow_no_charts=True, doc_type=data.get("doc_type") or "report")
+    slug = (data.get("slug") or "").lower()  # 대문자로 적어도 멈추지 않게. 나머지 규칙은 prepare 가 본다.
+    job = convert.prepare(data.get("text") or "", slug, data.get("category"), tags,
+                          allow_no_charts=True, doc_type=data.get("doc_type") or "report",
+                          files=received_files(data))
     taken = convert.taken_files(job)
     if taken and data.get("overwrite") is not True:
         return 409, {"needs_overwrite": True, "files": taken}
@@ -85,7 +98,7 @@ def publish(data):
         pngs = convert.render_png(job["blocks"]) if job["blocks"] else []
         convert.preflight()
         convert.write_outputs(job, pngs)
-        convert.publish([job["report"]] + job["images"], job["stem"])
+        convert.publish(convert.output_paths(job), job["stem"])
     finally:
         PUBLISH_LOCK.release()
     return 200, {"id": job["stem"], "url": "%s/read.html?r=%s" % (SITE_URL, job["stem"])}
@@ -145,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(415, {"error": "JSON 요청만 받습니다."})
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
-            return self.send_json(413, {"error": "파일이 너무 큽니다(2MB 이하)."})
+            return self.send_json(413, {"error": "파일이 너무 큽니다(원고와 그림 합쳐 30MB 이하)."})
         try:
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             if self.path == "/api/preview":

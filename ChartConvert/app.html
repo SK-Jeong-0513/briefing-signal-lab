@@ -74,9 +74,9 @@ input[type=text], select { height:var(--control-h); width:100%; padding:10px; bo
   <button class="drop" id="drop" type="button">
     <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
     <strong id="drop-title">원고 .md 파일을 여기에 놓으세요</strong>
-    <span id="drop-sub">또는 눌러서 파일 선택</span>
+    <span id="drop-sub">그림이 있으면 이미지 폴더도 함께 놓으세요 · 또는 눌러서 파일 선택</span>
   </button>
-  <input id="file" type="file" accept=".md,text/markdown" hidden>
+  <input id="file" type="file" accept=".md,text/markdown,.png,.jpg,.jpeg,.gif,.webp" multiple hidden>
   <p class="msg err" id="error" role="alert" hidden></p>
   <p class="muted" id="busy" role="status" hidden></p>
 
@@ -109,7 +109,8 @@ input[type=text], select { height:var(--control-h); width:100%; padding:10px; bo
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const state = { text: "", filename: "", hasFront: false };
+const state = { text: "", filename: "", hasFront: false, files: [] };
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i;
 
 $("icon-sun").innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
 function paintTheme() {
@@ -146,22 +147,44 @@ async function readText(file) {
   catch (e) { return { text: new TextDecoder("euc-kr").decode(bytes), converted: true }; }
 }
 
-async function load(file) {
+// 놓은 폴더를 펼쳐 [{file, path}] 로. path 는 놓은 위치 기준 상대 경로(원고의 그림 경로와 짝짓는 데 쓴다).
+async function walk(entry) {
+  if (entry.isFile) return [await new Promise((ok, no) => entry.file(f => ok({ file: f, path: entry.fullPath.replace(/^\//, "") }), no))];
+  const reader = entry.createReader(), out = [];
+  for (;;) {
+    const batch = await new Promise((ok, no) => reader.readEntries(ok, no));
+    if (!batch.length) return out;
+    for (const e of batch) out.push(...await walk(e));
+  }
+}
+function toBase64(file) {
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(file);
+  });
+}
+
+async function load(items) {
   showError(""); $("review").hidden = true; $("result").hidden = true;
-  if (!/\.(md|markdown)$/i.test(file.name)) return showError(".md 파일만 올릴 수 있습니다: " + file.name);
+  const drafts = items.filter(it => /\.(md|markdown)$/i.test(it.file.name));
+  if (drafts.length !== 1) return showError(drafts.length ? "원고 .md 는 한 번에 하나만 올릴 수 있습니다." : ".md 파일을 함께 놓아 주세요.");
+  const file = drafts[0].file;
   const { text, converted } = await readText(file);
   state.text = text; state.filename = file.name;
+  state.files = await Promise.all(items.filter(it => IMAGE_EXT.test(it.file.name))
+    .map(async it => ({ path: it.path, data: await toBase64(it.file) })));
   $("drop-title").textContent = file.name; $("drop-sub").textContent = "다른 파일로 바꾸려면 다시 놓거나 누르세요";
   showBusy("차트를 그리는 중입니다…");
   try {
-    const { status, data } = await post("/api/preview", { text: state.text, filename: file.name });
+    const { status, data } = await post("/api/preview", { text: state.text, filename: file.name, files: state.files });
     if (status !== 200) return showError(data.error);
     state.hasFront = data.has_front;
     $("title").textContent = data.title; $("abstract").textContent = data.abstract;
     $("slug").value = data.slug; $("category").value = data.category; $("tags").value = data.tags;
     $("doctype").value = data.doc_type;
     $("doctype").disabled = $("category").disabled = $("tags").disabled = data.has_front;
-    const notices = converted ? ["ANSI 파일이라 UTF-8로 변환했습니다. 제목과 차트의 한글을 확인해 주세요."].concat(data.warnings) : data.warnings;
+    const notices = (converted ? ["ANSI 파일이라 UTF-8로 변환했습니다. 제목과 차트의 한글을 확인해 주세요."] : []).concat(data.warnings);
+    if (data.pictures) notices.push("원고 그림 " + data.pictures + "개를 함께 공개합니다.");
     $("warnings").replaceChildren(...notices.map(w => {
       const p = document.createElement("p"); p.className = "msg warn"; p.textContent = w; return p;
     }));
@@ -175,16 +198,21 @@ async function load(file) {
 }
 
 $("drop").onclick = () => $("file").click();
-$("file").onchange = e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value = ""; };
+$("file").onchange = e => { const fs = [...e.target.files]; if (fs.length) load(fs.map(f => ({ file: f, path: f.name }))); e.target.value = ""; };
 ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
-document.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
+document.addEventListener("drop", async e => {
+  const entries = [...e.dataTransfer.items].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  const items = entries.length ? (await Promise.all(entries.map(walk))).flat()
+    : [...e.dataTransfer.files].map(f => ({ file: f, path: f.name }));
+  if (items.length) load(items);
+});
 
 $("publish").onclick = async () => {
   showError(""); showBusy("공개하는 중입니다…"); $("publish").disabled = true;
   try {
     const { status, data } = await post("/api/publish", {
-      text: state.text, slug: $("slug").value.trim(), doc_type: $("doctype").value,
+      text: state.text, files: state.files, slug: $("slug").value.trim(), doc_type: $("doctype").value,
       category: $("category").value, tags: $("tags").value,
       confirmed: $("confirmed").checked, overwrite: $("overwrite").checked,
     });
@@ -215,7 +243,7 @@ async function watchLive(item) {
 }
 $("again").onclick = () => {
   $("result").hidden = true; $("drop-title").textContent = "원고 .md 파일을 여기에 놓으세요";
-  $("drop-sub").textContent = "또는 눌러서 파일 선택"; state.text = "";
+  $("drop-sub").textContent = "그림이 있으면 이미지 폴더도 함께 놓으세요 · 또는 눌러서 파일 선택"; state.text = ""; state.files = [];
 };
 </script>
 </body>

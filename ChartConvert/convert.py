@@ -14,6 +14,7 @@ import pathlib
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -28,9 +29,15 @@ BOM = chr(0xFEFF)
 BROKEN_CHAR = chr(0xFFFD)  # UTF-8 이 아닌 파일을 UTF-8 로 읽으면 나오는 문자
 SCALE = 2  # 고해상도 화면에서 흐려지지 않게 2배로 찍는다
 
-BLOCK_RE = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
+# 코드 블록을 쌍으로 읽는다. 닫는 ``` 를 여는 것으로 오인하지 않기 위해서다.
+FENCE_RE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.M | re.S)
+# AI 앱이 내보낸 원고는 mermaid 표시가 빠져 있기도 하다. 첫 줄이 차트 문법이면 차트로 본다.
+BARE_CHART_RE = re.compile(r"\s*(xychart(-beta)?|sankey(-beta)?|pie|flowchart|graph)\b")
 SANKEY_COMMA_RE = re.compile(r',(?=(?:[^"]*"[^"]*")*[^"]*$)(?![^()]*\))')
 IMAGE_RE = re.compile(r"""!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img\b[^>]*\bsrc=["']([^"']+)""", re.I)
+# 원고 옆 폴더에서 함께 올릴 수 있는 그림. SVG 는 스크립트를 품을 수 있어 받지 않는다.
+IMAGE_MAGIC = {".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",),
+               ".gif": (b"GIF87a", b"GIF89a"), ".webp": (b"RIFF",)}
 CODE_RE = re.compile(r"^```.*?^```[ \t]*$|`[^`\n]+`", re.M | re.S)
 
 # 색은 public/assets/style.css 토큰(--surface·--text·--primary·--primary-soft·--border)
@@ -42,7 +49,8 @@ async ([src, id, labels]) => {
     themeVariables: {
       background: '#FFFFFF', primaryColor: '#E8EEFF', primaryTextColor: '#17202A',
       primaryBorderColor: '#2454D6', lineColor: '#5F6B7A', fontSize: '16px',
-      fontFamily: 'Pretendard, "Malgun Gothic", sans-serif'
+      fontFamily: 'Pretendard, "Malgun Gothic", sans-serif',
+      xyChart: { plotColorPalette: '#2454D6, #17202A' }
     },
     sankey: { width: 640, height: 680, linkColor: '#2454D6', nodeAlignment: 'justify',
               showValues: false, useMaxWidth: false }
@@ -88,7 +96,51 @@ def local_images(body):
     return found
 
 
-def check_draft(text):
+def norm_path(src):
+    return re.sub(r"^(\./)+", "", unquote(src).replace("\\", "/"))
+
+
+def attach(body, files):
+    """원고의 로컬 그림을 함께 받은 파일과 짝짓는다. {원고 속 경로: (확장자, 바이트)}.
+
+    files 는 {상대 경로: 바이트}. 폴더째 받으면 앞에 폴더 이름이 더 붙어 있으므로 끝이 맞는 것을 찾고,
+    파일만 골라 받았으면 이름으로 찾는다. 하나로 정해지지 않거나 그림이 아니면 멈춘다.
+    """
+    files = {norm_path(k): v for k, v in (files or {}).items()}
+    found, missing = {}, []
+    for src in dict.fromkeys(local_images(body)):
+        want = norm_path(src)
+        hits = [k for k in files if k == want or k.endswith("/" + want)]
+        if not hits:
+            name = want.rsplit("/", 1)[-1]
+            hits = [k for k in files if k.rsplit("/", 1)[-1] == name]
+        if len(hits) != 1:
+            missing.append(src)
+            continue
+        ext = pathlib.PurePosixPath(want).suffix.lower()
+        data = files[hits[0]]
+        if not any(data.startswith(m) for m in IMAGE_MAGIC.get(ext, ())):
+            raise ConvertError("그림 파일이 아니거나 받지 않는 형식입니다(PNG·JPG·GIF·WEBP만): %s" % src)
+        found[src] = (ext, data)
+    if missing:
+        raise ConvertError("원고의 그림을 찾지 못했습니다: %s. "
+                           "원고와 이미지 폴더를 함께 올리거나, 그림을 인터넷 주소로 바꿔 주세요." % ", ".join(missing))
+    return found
+
+
+def relink(body, mapping):
+    """그림 경로를 사이트 경로로 바꾼다. 코드 블록 속 예시는 그대로 둔다."""
+    def swap(m):
+        g = 1 if m.group(1) else 2
+        if m.group(g) not in mapping:
+            return m.group(0)
+        return m.group(0)[:m.start(g) - m.start()] + mapping[m.group(g)] + m.group(0)[m.end(g) - m.start():]
+
+    parts = re.split("(%s)" % CODE_RE.pattern, body, flags=re.M | re.S)
+    return "".join(p if i % 2 else IMAGE_RE.sub(swap, p) for i, p in enumerate(parts))
+
+
+def check_draft(text, files=None):
     """공개하면 망가지는 원고를 멈춘다. (프런트매터, 본문) 반환."""
     text = text.lstrip(BOM).replace("\r\n", "\n")
     if BROKEN_CHAR in text:
@@ -101,15 +153,17 @@ def check_draft(text):
             raise ConvertError("프런트매터의 type 은 report 또는 note 여야 합니다: %s" % doc_type)
         if category not in CATEGORIES and (category or doc_type == "report"):
             raise ConvertError("프런트매터의 category 는 %s 중 하나여야 합니다." % " / ".join(CATEGORIES))
-    images = local_images(body)
-    if images:
-        raise ConvertError("컴퓨터에 있는 이미지는 함께 올라가지 않습니다: %s. "
-                           "이미지를 빼거나 인터넷 주소로 바꿔 주세요." % ", ".join(images))
+    attach(body, files)
     return front, body
 
 
+def is_chart(fence):
+    lang = fence.group(1).strip()
+    return lang == "mermaid" or (not lang and bool(BARE_CHART_RE.match(fence.group(2))))
+
+
 def find_blocks(body):
-    return [m.group(1).strip() for m in BLOCK_RE.finditer(body)]
+    return [m.group(2).strip() for m in FENCE_RE.finditer(body) if is_chart(m)]
 
 
 def nearest_heading(body, pos):
@@ -122,12 +176,14 @@ def rewrite_blocks(body, stem):
     count = [0]
 
     def repl(m):
+        if not is_chart(m):
+            return m.group(0)
         count[0] += 1
         src = "library/assets/%s-%d.png" % (stem, count[0])
         alt = nearest_heading(body, m.start()).replace("[", "").replace("]", "") or "차트"
         return "[![%s](%s)](%s)" % (alt, src, src)
 
-    return BLOCK_RE.sub(repl, body)
+    return FENCE_RE.sub(repl, body)
 
 
 def build_front_matter(body, category, date, tags, doc_type="report"):
@@ -229,15 +285,16 @@ def publish(paths, title):
         raise ConvertError("%s (로컬 커밋은 만들어졌고 푸시는 안 됐습니다)" % e)
 
 
-def prepare(text, slug, category, tags, allow_no_charts=False, doc_type="report"):
+def prepare(text, slug, category, tags, allow_no_charts=False, doc_type="report", files=None):
     """원고를 검사해 결과물 계획을 돌려준다. 아무것도 쓰지 않는다."""
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug or ""):
         raise ConvertError("파일 이름은 영문 소문자·숫자·하이픈만 씁니다: %s" % slug)
     if doc_type not in DOC_TYPES:
         raise ConvertError("유형은 report 또는 note 여야 합니다: %s" % doc_type)
-    front, body = check_draft(text)
+    front, body = check_draft(text, files)
     if front is not None:
         doc_type = front_value(front, "type") or "report"
+    found = attach(body, files)
     blocks = find_blocks(body)
     if not blocks and not allow_no_charts:
         raise ConvertError("mermaid 블록이 0건입니다. 변환할 차트가 없습니다.")
@@ -245,19 +302,40 @@ def prepare(text, slug, category, tags, allow_no_charts=False, doc_type="report"
     stem = "%s-%s" % (today.strftime("%Y-%m"), slug)
     if front is None:
         front = build_front_matter(body, category, today.isoformat(), tags, doc_type) + "\n"
+    pictures = [(ASSETS / ("%s-img%d%s" % (stem, i, ext)), data)
+                for i, (ext, data) in enumerate(found.values(), 1)]
+    body = relink(body, {src: "library/assets/" + p.name for src, (p, _) in zip(found, pictures)})
     return {
         "stem": stem, "front": front, "body": body, "blocks": blocks,
         "report": (NOTES if doc_type == "note" else REPORTS) / (stem + ".md"),
         "images": [ASSETS / ("%s-%d.png" % (stem, i)) for i in range(1, len(blocks) + 1)],
+        "pictures": pictures,
     }
 
 
+def output_paths(job):
+    return [job["report"]] + job["images"] + [p for p, _ in job["pictures"]]
+
+
 def taken_files(job):
-    return [p.name for p in [job["report"]] + job["images"] if p.exists()]
+    return [p.name for p in output_paths(job) if p.exists()]
+
+
+def files_beside(source, text):
+    """명령어용. 원고의 로컬 그림을 원고 폴더 기준으로 읽는다. 원고 폴더 밖은 읽지 않는다."""
+    root = source.resolve().parent
+    files = {}
+    for src in local_images(split_front_matter(text.lstrip(BOM).replace("\r\n", "\n"))[1]):
+        path = (root / norm_path(src)).resolve()
+        if path.is_file() and root in path.parents:
+            files[src] = path.read_bytes()
+    return files
 
 
 def write_outputs(job, pngs):
     for path, data in zip(job["images"], pngs):
+        path.write_bytes(data)
+    for path, data in job["pictures"]:
         path.write_bytes(data)
     job["report"].write_text(job["front"] + rewrite_blocks(job["body"], job["stem"]),
                              encoding="utf-8", newline="\n")
@@ -279,7 +357,8 @@ def main(argv=None):
         tags = [t.strip() for t in args.tags.split(",") if t.strip()]
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", args.slug):
             raise ConvertError("--slug 는 영문 소문자·숫자·하이픈만 씁니다: %s" % args.slug)
-        job = prepare(args.source.read_text(encoding="utf-8"), args.slug, args.category, tags)
+        text = args.source.read_text(encoding="utf-8")
+        job = prepare(text, args.slug, args.category, tags, files=files_beside(args.source, text))
         taken = taken_files(job)
         if taken and not args.force:
             raise ConvertError("이미 있습니다(덮어쓰려면 --force): %s" % ", ".join(taken))
@@ -290,8 +369,10 @@ def main(argv=None):
         print("차트 %d건 변환 -> %s" % (len(pngs), job["report"].relative_to(REPO)))
         for path, data in zip(job["images"], pngs):
             print("  %s (%d KB)" % (path.relative_to(REPO), len(data) // 1024))
+        for path, data in job["pictures"]:
+            print("  %s (%d KB, 원고 그림)" % (path.relative_to(REPO), len(data) // 1024))
         if args.publish:
-            publish([job["report"]] + job["images"], job["stem"])
+            publish(output_paths(job), job["stem"])
             print("푸시 완료. 목록 갱신과 배포는 library-manifest.yml 이 이어서 합니다.")
         else:
             print("아직 공개되지 않았습니다. 확인 후 같은 명령에 --force --publish 를 더해 실행하세요.")
