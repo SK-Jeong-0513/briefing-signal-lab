@@ -58,12 +58,7 @@ def preview(data):
     title = convert.front_value(front, "title") or (h1.group(1).strip() if h1 else "")
     if not title:
         raise convert.ConvertError("제목이 없습니다. 원고 맨 위에 # 제목 을 넣어 주세요.")
-    abstract = convert.front_value(front, "abstract")
-    if not abstract:
-        try:
-            abstract = convert.front_value(convert.build_front_matter(body, "경제", "", []), "abstract")
-        except convert.ConvertError:
-            abstract = ""
+    abstract = convert.front_value(front, "abstract") or convert.auto_abstract(body)
     tags = convert.front_value(front, "tags").strip("[]")
     doc_type = convert.front_value(front, "type") or "report"
     warnings = []

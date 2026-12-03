@@ -423,7 +423,11 @@
     return Promise.all([base, sheet]).then(function (a) {
       var byId = {};
       a[0].forEach(function (it) { byId[it.id] = it; });
-      a[1].forEach(function (it) { byId[it.id] = it; });   // 시트 우선
+      a[1].forEach(function (it) {                          // 시트 우선
+        var md = byId[it.id];                              // 콘솔에서 .md 항목의 제목·요약만 고친 행은
+        if (md && !it.body && md.file) it.file = md.file;  // 본문이 비어 있다 → .md 파일 본문을 계속 쓴다
+        byId[it.id] = it;
+      });
       return Object.keys(byId).map(function (k) { return byId[k]; })
         .sort(function (x, y) { return (y.date || "").localeCompare(x.date || ""); });
     });

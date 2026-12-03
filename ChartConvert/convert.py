@@ -186,6 +186,29 @@ def rewrite_blocks(body, stem):
     return FENCE_RE.sub(repl, body)
 
 
+def auto_abstract(body):
+    """H1 아래 첫 일반 문단을 한 줄로. 서재 카드는 요약을 그대로 찍으므로 굵게 표시(**)와
+    문장 끝에 붙은 각주 번호(`입니다1.`)는 뺀다. 줄 끝 공백 두 칸(하드브레이크)도 문단 끝으로 본다."""
+    title = re.search(r"^#\s+(.+)$", body, re.M)
+    for para in re.split(r"\n\s*\n|[ \t]{2,}\n", body[title.end():] if title else body):
+        para = para.strip()
+        if para and not re.match(r"[#\-*|>`!\[]", para):
+            para = re.sub(r"(?<=[가-힣])\d{1,3}(?=[.,](?:\s|$))", "", para.replace("**", ""))
+            return " ".join(para.split())
+    return ""
+
+
+def add_abstract(front, body):
+    """프런트매터에 abstract 가 비었으면 본문 첫 문단으로 채운다(앱 미리보기와 같은 값)."""
+    if front_value(front, "abstract"):
+        return front
+    abstract = auto_abstract(body)
+    if not abstract:
+        return front
+    front = re.sub(r"^abstract:[ \t]*$\n?", "", front, flags=re.M)
+    return re.sub(r"\n---\n?$", "\nabstract: %s\n---\n" % abstract, front)
+
+
 def build_front_matter(body, category, date, tags, doc_type="report"):
     """프런트매터가 없는 원고용. 제목은 H1, 초록은 첫 일반 문단에서 가져온다."""
     title = re.search(r"^#\s+(.+)$", body, re.M)
@@ -193,13 +216,8 @@ def build_front_matter(body, category, date, tags, doc_type="report"):
         raise ConvertError("프런트매터도 H1 제목도 없습니다. 원고 맨 위에 # 제목 을 넣어 주세요.")
     if category not in CATEGORIES and (category or doc_type == "report"):
         raise ConvertError("프런트매터가 없어 --category 가 필요합니다: %s" % " / ".join(CATEGORIES))
-    abstract = ""
-    for para in re.split(r"\n\s*\n", body[title.end():]):
-        para = para.strip()
-        if para and not re.match(r"[#\-*|>`!\[]", para):
-            abstract = " ".join(para.split())
-            break
-    lines = ["---", "title: %s" % title.group(1).strip(), "type: %s" % doc_type]
+    abstract = auto_abstract(body)
+    lines =["---", "title: %s" % title.group(1).strip(), "type: %s" % doc_type]
     if category:
         lines.append("category: %s" % category)
     lines += ["tags: [%s]" % ", ".join(tags), "date: %s" % date, "abstract: %s" % abstract,
@@ -302,6 +320,8 @@ def prepare(text, slug, category, tags, allow_no_charts=False, doc_type="report"
     stem = "%s-%s" % (today.strftime("%Y-%m"), slug)
     if front is None:
         front = build_front_matter(body, category, today.isoformat(), tags, doc_type) + "\n"
+    else:
+        front = add_abstract(front, body)
     pictures = [(ASSETS / ("%s-img%d%s" % (stem, i, ext)), data)
                 for i, (ext, data) in enumerate(found.values(), 1)]
     body = relink(body, {src: "library/assets/" + p.name for src, (p, _) in zip(found, pictures)})

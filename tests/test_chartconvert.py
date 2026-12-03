@@ -234,6 +234,32 @@ def test_cli_reads_pictures_beside_the_draft_only():
         assert list(convert.files_beside(root / "r.md", text)) == ["doc_assets/graph-01.png"]
 
 
+def test_front_matter_without_abstract_gets_first_paragraph():
+    # 2026-12-03: 프런트매터에 abstract 가 없는 원고가 요약 없이 공개돼 서재 카드 미리보기가 비었다.
+    front = "---\ntitle: T\ntype: report\ncategory: 금융\naccess: free\n---\n"
+    out = convert.add_abstract(front, "# T\n\n첫 **굵은** 문단.\n\n둘째 문단.\n")
+    assert out.endswith("access: free\nabstract: 첫 굵은 문단.\n---\n")
+    assert convert.front_value(out, "title") == "T"
+
+
+def test_blank_abstract_line_is_replaced_and_written_one_is_kept():
+    out = convert.add_abstract("---\ntitle: T\nabstract: \n---\n", "본문 문단.\n")
+    assert out == "---\ntitle: T\nabstract: 본문 문단.\n---\n"
+    kept = "---\ntitle: T\nabstract: 직접 쓴 요약\n---\n"
+    assert convert.add_abstract(kept, "본문 문단.\n") == kept
+
+
+def test_abstract_stops_at_hard_break_and_drops_footnote_numbers():
+    body = "# T\n\n법안입니다1. 가속한다면9, 다음 2026년 12월 제119대 (찬성 62, 반대 33)입니다.  \n둘째 문단.\n"
+    assert convert.auto_abstract(body) == "법안입니다. 가속한다면, 다음 2026년 12월 제119대 (찬성 62, 반대 33)입니다."
+
+
+def test_prepare_fills_missing_abstract():
+    text = "---\ntitle: T\ntype: report\ncategory: 금융\n---\n# T\n\n요약될 문단.\n"
+    job = convert.prepare(text, "x", None, [], allow_no_charts=True)
+    assert convert.front_value(job["front"], "abstract") == "요약될 문단."
+
+
 def test_bad_slug_fails():
     assert convert.main(["없는파일.md", "--slug", "한글"]) == 1
 

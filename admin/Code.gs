@@ -513,7 +513,27 @@ function specialTestSend(payload) {
 // ───────────────────────── ③ 서재 업로드 ─────────────────────────
 function libraryList() {
   _assertAuth_();
-  return _readTab_(_openMarket_(), LIBRARY_TAB);
+  var out = _readTab_(_openMarket_(), LIBRARY_TAB);
+  // ChartConvert 로 올린 .md 리포트는 시트가 아니라 사이트 library.json 에 있다. 같이 보여야
+  // 콘솔에서 고칠 수 있다(고치면 같은 id 의 시트 행이 덮는다 — 본문은 .md 그대로).
+  // 못 읽으면 조용히 빈 목록으로 두지 않고 사유를 화면에 낸다.
+  out.files = [];
+  out.filesError = '';
+  var url = String(_prop_('SITE_URL') || 'https://brevislab.com').replace(/\/+$/, '') + '/assets/data/library.json';
+  try {
+    var res = UrlFetchApp.fetch(url + '?cb=' + Date.now(), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+    out.files = (JSON.parse(res.getContentText()).items || []).map(function (it) {
+      return {
+        id: String(it.id || ''), title: it.title || '', type: it.type || 'report', category: it.category || '',
+        date: it.date || '', abstract: it.abstract || '', tags: (it.tags || []).join(', '),
+        access: it.access || 'free', file: it.file || ''
+      };
+    });
+  } catch (e) {
+    out.filesError = '.md 리포트 목록(' + url + ')을 못 읽었습니다: ' + e.message;
+  }
+  return out;
 }
 /** item = { id, 유형, 분류, 발행일, 제목, 요약, 태그, 본문, access } */
 function libraryAdd(item) {

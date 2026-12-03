@@ -470,17 +470,55 @@
   }
 
   // ── ③ 서재 ──
-  var _libLoaded=false, _lib=[];
+  // 목록 = 시트 행 + ChartConvert 로 올린 .md 항목(library.json). 같은 id 면 시트 행이 .md 를 덮는다.
+  var _libLoaded=false, _lib=[], _libFiles={};
   function loadLibrary(){_libLoaded=true;
     call('libraryList').then(function(d){
-      _lib=d.rows;
-      if(!d.rows.length){document.getElementById('l-list').innerHTML='<div class="empty">항목 없음</div>';return;}
-      var html='<table><thead><tr><th>발행일</th><th>유형</th><th>분류</th><th>제목</th><th>액션</th></tr></thead><tbody>';
-      d.rows.slice().reverse().forEach(function(r){
-        html+='<tr><td>'+esc(r['발행일'])+'</td><td>'+esc(r['유형'])+'</td><td>'+esc(r['분류'])+'</td><td>'+esc(r['제목'])+'</td>'+
-          '<td style="white-space:nowrap"><button class="btn" onclick="libEdit('+r._row+')">수정</button> <button class="btn danger" onclick="libDelete('+r._row+')">삭제</button></td></tr>';});
+      _lib=d.rows; _libFiles={};
+      (d.files||[]).forEach(function(f){_libFiles[f.id]=f;});
+      var inSheet={}, list=[];
+      d.rows.slice().reverse().forEach(function(r){inSheet[r['id']]=1;
+        list.push({row:r._row,date:r['발행일'],type:r['유형'],cat:r['분류'],title:r['제목'],md:!!_libFiles[r['id']]});});
+      (d.files||[]).forEach(function(f){if(!inSheet[f.id])
+        list.push({fileId:f.id,date:f.date,type:f.type,cat:f.category,title:f.title,md:true});});
+      list.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+      var warn=d.filesError?'<p class="small" style="color:var(--warning)">'+esc(d.filesError)+'</p>':'';
+      if(!list.length){document.getElementById('l-list').innerHTML=warn+'<div class="empty">항목 없음</div>';return;}
+      var html=warn+'<table><thead><tr><th>발행일</th><th>유형</th><th>분류</th><th>제목</th><th>원본</th><th>액션</th></tr></thead><tbody>';
+      list.forEach(function(x){
+        var src=x.row?(x.md?'.md + 콘솔 수정':'시트'):'.md';
+        var act=x.row
+          ? '<button class="btn" onclick="libEdit('+x.row+')">수정</button> '+(x.md
+            ? '<button class="btn danger" onclick="libDelete('+x.row+')" title="콘솔 수정분을 지우고 .md 원본으로">되돌리기</button>'
+            : '<button class="btn danger" onclick="libDelete('+x.row+')">삭제</button>')
+          : '<button class="btn" onclick="libEditFile(\''+esc(x.fileId)+'\')">수정</button>';
+        html+='<tr><td>'+esc(x.date)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.cat)+'</td><td>'+esc(x.title)+'</td>'+
+          '<td class="muted small" style="white-space:nowrap">'+src+'</td><td style="white-space:nowrap">'+act+'</td></tr>';});
       document.getElementById('l-list').innerHTML=html+'</tbody></table>';
     }).catch(function(e){_libLoaded=false;fail(e);});
+  }
+  var MD_BODY_HINT='비워 두면 .md 파일 본문(ChartConvert 공개본)을 그대로 씁니다. 여기에 쓰면 이 본문이 대신 보입니다(시트 셀 한도 5만 자).';
+  function libMdMode(on){  // .md 항목을 고칠 때: id 는 .md 와 묶여 있어 잠그고, 본문 칸은 비워 둔다
+    document.getElementById('l-id').readOnly=on;
+    document.getElementById('l-body').placeholder=on?MD_BODY_HINT:'';
+  }
+  /** 시트에 아직 없는 .md 항목 수정 → 저장하면 같은 id 의 시트 행이 새로 생긴다(본문 비움). */
+  function libEditFile(id){
+    var f=_libFiles[id]; if(!f)return;
+    libCancelEdit();
+    document.getElementById('l-id').value=f.id;
+    document.getElementById('l-type').value=(f.type||'report');
+    document.getElementById('l-cat').value=(f.category||'기술');
+    document.getElementById('l-date').value=f.date||'';
+    document.getElementById('l-title').value=f.title||'';
+    document.getElementById('l-abstract').value=f.abstract||'';
+    document.getElementById('l-tags').value=f.tags||'';
+    document.getElementById('l-access').value=(f.access||'free');
+    libMdMode(true);
+    document.getElementById('l-save').textContent='수정 저장';
+    document.getElementById('l-cancel').style.display='';
+    window.scrollTo(0,0);
+    toast('수정 모드(.md): '+(f.title||''));
   }
   var _libEditRow=null;
   function librarySave(){
@@ -491,7 +529,8 @@
     };
     if(!item['id']||!item['제목']){toast('id와 제목은 필수',true);return;}
     var p=_libEditRow ? call('libraryUpdate',_libEditRow,item) : call('libraryAdd',item);
-    p.then(function(){toast(_libEditRow?'수정됨':'서재에 추가됨');libCancelEdit();_libLoaded=false;loadLibrary();}).catch(fail);
+    var edited=_libEditRow||document.getElementById('l-id').readOnly;  // readOnly = .md 항목 첫 수정
+    p.then(function(){toast(edited?'수정됨':'서재에 추가됨');libCancelEdit();_libLoaded=false;loadLibrary();}).catch(fail);
   }
   function libEdit(row){
     var r=_lib.filter(function(x){return x._row===row;})[0]; if(!r)return;
@@ -504,6 +543,7 @@
     document.getElementById('l-tags').value=r['태그']||'';
     document.getElementById('l-body').value=r['본문']||'';
     document.getElementById('l-access').value=(r['access']||'free');
+    libMdMode(!!_libFiles[r['id']]);
     _libEditRow=row;
     document.getElementById('l-save').textContent='수정 저장';
     document.getElementById('l-cancel').style.display='';
@@ -513,12 +553,15 @@
   function libCancelEdit(){
     _libEditRow=null;
     ['l-id','l-title','l-abstract','l-tags','l-body'].forEach(function(x){document.getElementById(x).value='';});
+    libMdMode(false);
     document.getElementById('l-save').textContent='추가';
     document.getElementById('l-cancel').style.display='none';
   }
   function libDelete(row){
     var r=_lib.filter(function(x){return x._row===row;})[0];
-    if(!confirm('삭제: '+((r&&r['제목'])||row)+' (되돌릴 수 없습니다)'))return;
+    var md=r&&_libFiles[r['id']];
+    if(!confirm(md?('되돌리기: '+(r['제목']||row)+'\n콘솔에서 고친 내용을 지우고 .md 원본으로 돌아갑니다.')
+                  :('삭제: '+((r&&r['제목'])||row)+' (되돌릴 수 없습니다)')))return;
     call('libraryDeleteRows',[row]).then(function(res){toast(res.deleted+'행 삭제');if(_libEditRow===row)libCancelEdit();_libLoaded=false;loadLibrary();}).catch(fail);
   }
 
