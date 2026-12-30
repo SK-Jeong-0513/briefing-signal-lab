@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>배너 플레이그라운드 — BSL 2.0</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iIzI0NTRENiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQgNCkgc2NhbGUoMC42NjY3KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIuMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDE4aC01Ii8+PHBhdGggZD0iTTE4IDE0aC04Ii8+PHBhdGggZD0iTTQgMjJoMTZhMiAyIDAgMCAwIDItMlY0YTIgMiAwIDAgMC0yLTJIOGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMS00IDB2LTlhMiAyIDAgMCAxIDItMmgyIi8+PHJlY3Qgd2lkdGg9IjgiIGhlaWdodD0iNCIgeD0iMTAiIHk9IjYiIHJ4PSIxIi8+PC9nPjwvc3ZnPg==">
+<style>
+/* 플레이그라운드 틀: DESIGN.md colors-dark */
+:root{--d-canvas:#10151C;--d-surface:#1A2029;--d-text:#E6EAF0;--d-muted:#9AA6B4;--d-border:#2A323D;--d-primary:#5B82E8;--d-primary-soft:#22304F;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--d-canvas);color:var(--d-text);font:14px/1.5 system-ui,"Pretendard","Malgun Gothic",sans-serif;height:100vh;display:grid;grid-template-columns:300px 1fr;overflow:hidden}
+aside{border-right:1px solid var(--d-border);overflow:auto;padding:16px}
+aside h1{font-size:16px;margin:0 0 4px}
+aside .hint{color:var(--d-muted);font-size:12px;margin:0 0 16px}
+fieldset{border:1px solid var(--d-border);border-radius:8px;padding:8px 12px 12px;margin:0 0 12px}
+legend{font-weight:600;font-size:12px;color:var(--d-muted);padding:0 4px}
+label.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 0;font-size:13px}
+select,input[type=range]{background:var(--d-surface);color:var(--d-text);border:1px solid var(--d-border);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px;max-width:150px}
+input[type=range]{padding:0;width:130px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.presets button,.copy{background:var(--d-surface);color:var(--d-text);border:1px solid var(--d-border);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.presets button:hover,.copy:hover{border-color:var(--d-primary)}
+main{display:grid;grid-template-rows:1fr auto;overflow:hidden}
+.stage{overflow:auto;padding:24px;background:#0B0F14}
+.stage .wlabel{color:var(--d-muted);font:12px ui-monospace,Consolas,monospace;margin-bottom:8px}
+.out{border-top:1px solid var(--d-border);padding:12px 16px;background:var(--d-surface);display:flex;gap:12px;align-items:flex-start}
+.out pre{margin:0;flex:1;white-space:pre-wrap;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--d-text);max-height:150px;overflow:auto}
+
+/* ===== 미리보기: BSL 라이트 토큰 (BrieSigLab/public/assets/style.css :root) ===== */
+.site{--canvas:#F7F8FA;--surface:#FFFFFF;--text:#17202A;--muted:#5F6B7A;--border:#D8DEE8;--primary:#2454D6;--primary-hover:#1B43AD;--primary-soft:#E8EEFF;--warning:#8A5300;
+  --s-xs:4px;--s-sm:8px;--s-md:16px;--s-lg:24px;--s-xl:32px;--e-raised:0 1px 3px rgba(23,32,42,.08),0 1px 2px rgba(23,32,42,.04);
+  background:var(--canvas);color:var(--text);font-family:"Inter","Pretendard",system-ui,sans-serif;margin:0 auto;transition:width .2s;border-radius:4px;overflow:hidden}
+.site .hdr{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--s-lg);background:var(--surface);border-bottom:1px solid var(--border);font-weight:700}
+.site .hdr nav{display:flex;gap:var(--s-md);font-weight:500;font-size:14px;color:var(--muted)}
+.site .testbar{background:var(--warning);color:#fff;font-size:13px;padding:6px var(--s-lg);text-align:center}
+.site .hero{background:var(--surface);padding:var(--s-xl) var(--s-lg);border-bottom:1px solid var(--border);position:relative;overflow:hidden;min-height:260px}
+.site .hero-in{position:relative;z-index:1}
+.site .bgl{position:absolute;inset:0;pointer-events:none}
+.site .bgl svg{width:100%;height:100%;display:block}
+.site .bgcap{position:absolute;right:var(--s-lg);bottom:var(--s-sm);font-size:12px;color:var(--muted);z-index:1}
+.site .hero.full{display:flex;flex-direction:column;justify-content:flex-start;padding-top:72px}
+.site .hero.full .hero-c{position:relative;z-index:2;text-align:center;max-width:960px;margin:0 auto;word-break:keep-all}
+.site .hero.full .ht{font-size:clamp(2rem,6vw,3.75rem);font-weight:700;line-height:1.08;letter-spacing:-0.02em;margin:var(--s-md) 0 0}
+.site .hero.full .hs{color:var(--muted);font-size:1.0625rem;margin-top:var(--s-lg)}
+.site .hero.full .kchip{display:inline-flex;font-size:.875rem;font-weight:600;color:var(--primary);background:var(--primary-soft);padding:6px 12px;border-radius:999px}
+.site .hero.full .hcta{margin-top:var(--s-xl);display:flex;flex-direction:column;align-items:center;gap:var(--s-sm)}
+.site .hero.full .micro{font-size:12px;color:var(--muted)}
+.site .hint-down{position:absolute;left:50%;bottom:var(--s-md);transform:translateX(-50%);z-index:2;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none}
+.site .draw path.ln{stroke-dasharray:1;stroke-dashoffset:1;animation:drawin 1.5s ease-out forwards}
+.site .draw path.ln.d2{animation-delay:.2s}.site .draw path.dz{opacity:0;animation:fadein .8s ease-out .8s forwards}
+.site .draw .areaf{opacity:0;animation:fadein .6s ease-out 1.2s forwards}
+@keyframes drawin{to{stroke-dashoffset:0}}@keyframes fadein{to{opacity:1}}
+.site .xh{position:absolute;top:0;bottom:0;width:1px;background:var(--border);z-index:1;pointer-events:none;display:none}
+.site .xtip{position:absolute;z-index:3;background:var(--surface);border:1px solid var(--border);border-radius:4px;box-shadow:var(--e-raised);padding:6px 8px;font-size:12px;line-height:1.5;pointer-events:none;display:none;white-space:nowrap}
+.site .xtip b{font-weight:600}
+.site .reveal{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease}
+.site .reveal.is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.site .draw path.ln{animation:none;stroke-dashoffset:0}.site .draw .areaf{animation:none;opacity:1}.site .reveal{opacity:1;transform:none;transition:none}}
+.site .sdot{position:absolute;right:2px;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--primary)}
+.site .sdot.ring{background:transparent;border:2px solid var(--primary);animation:ring 2.4s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.9}70%{transform:scale(3.2);opacity:0}100%{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.site .sdot.ring{animation:none;opacity:0}}
+.site .hero-in{max-width:1120px;margin:0 auto;display:grid;gap:var(--s-xl)}
+.site .kicker{color:var(--primary);font-weight:600;font-size:14px}
+.site h2.t{font-size:2rem;line-height:1.2;font-weight:700;margin:var(--s-sm) 0}
+.site .sub{color:var(--muted);margin:0}
+.site .band{padding:var(--s-lg);}
+.site .band-in{max-width:1120px;margin:0 auto}
+.site .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-md);margin-bottom:var(--s-md)}
+.site .bhead h3{font-size:1.25rem;font-weight:650;margin:0}
+.site .round{color:var(--muted);font-size:14px;font-weight:600}
+.site .more{color:var(--primary);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.site .cards{display:grid;gap:var(--s-md)}
+.site .card{background:var(--surface);padding:var(--s-md);display:flex;flex-direction:column;gap:var(--s-sm);min-width:0}
+.site .card.raised{box-shadow:var(--e-raised)}
+.site .card.outline{border:1px solid var(--border)}
+.site .card.flat{background:transparent;padding:var(--s-md) 0;border-top:1px solid var(--border);border-radius:0!important}
+.site .card.bar{border-left:3px solid var(--primary)}
+.site .cat{font-size:14px;font-weight:600;line-height:1.4}
+.site .cat.chip{align-self:flex-start;background:var(--primary-soft);color:var(--primary);padding:2px 8px;border-radius:4px}
+.site .cat.text,.site .cat.bar{color:var(--muted)}
+.site .ctitle{font-size:1rem;font-weight:650;line-height:1.35;margin:0}
+.site .cline{color:var(--muted);font-size:14px;line-height:1.55;margin:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.site .src{font-size:13px;color:var(--primary);text-decoration:none;font-weight:600;margin-top:auto}
+.site .src.none{color:var(--muted);font-weight:400}
+.site form{display:flex;gap:var(--s-sm);flex-wrap:wrap;align-items:flex-end}
+.site .sublead{font-weight:600;margin:0 0 var(--s-sm)}
+.site input.em{flex:1;min-width:180px;height:44px;padding:10px;border:1px solid var(--border);border-radius:4px;background:var(--surface);font:inherit;color:var(--text)}
+.site button.go{height:44px;padding:0 var(--s-md);background:var(--primary);color:#fff;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.site button.go:hover{background:var(--primary-hover)}
+.site button.go[disabled]{opacity:.55;cursor:not-allowed}
+.site .note{font-size:12px;color:var(--muted);width:100%;margin:var(--s-xs) 0 0}
+.site .subbox{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:var(--s-md)}
+.site .below{padding:var(--s-lg);color:var(--muted);font-size:14px;text-align:center;border-top:1px dashed var(--border)}
+.site.mobile .hdr nav{display:none}
+.site.mobile h2.t{font-size:1.5rem}
+.site .cards.scroll{grid-auto-flow:column;grid-auto-columns:82%;overflow-x:auto;scroll-snap-type:x mandatory}
+.site .cards.scroll .card{scroll-snap-align:start}
+</style></head>
+<body>
+<aside>
+  <h1>BSL 2.0 메인 배너</h1>
+  <p class="hint">«오늘의 시황» 분야별 1장 · 실데이터(2026-12-30 19:00 마감 회차). 색·여백·반경은 BSL 토큰만 씁니다.</p>
+  <div class="presets" id="presets"></div>
+
+  <fieldset><legend>인터랙티브 히어로 (Q8-2)</legend>
+    <label class="row">모드 <select data-k="hmode">
+      <option value="full">첫 화면 전체(인터랙티브)</option>
+      <option value="compact">기존 높이(확정안)</option></select></label>
+    <div data-showh="full">
+    <label class="row">가상 화면 높이 <input type="range" data-k="vh" min="560" max="960" step="10"></label>
+    <label class="row">선 그려짐 등장 <input type="checkbox" data-k="draw"></label>
+    <label class="row">마우스 십자선·값 <input type="checkbox" data-k="cross"></label>
+    <label class="row">카드 떠오름(스크롤) <input type="checkbox" data-k="rise"></label>
+    <button type="button" id="replay" class="copy" style="margin-top:8px;width:100%">등장 다시 보기</button>
+    <p class="hint" style="margin:6px 0 0">미리보기 안에서 마우스를 선 위로 움직이고, 오른쪽 영역을 스크롤해 보세요.</p>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>히어로 배경</legend>
+    <label class="row">종류 <select data-k="bg">
+      <option value="signal">라이브 시그널 라인(A)</option>
+      <option value="grid">격자 + 시그널 한 줄(B)</option>
+      <option value="image">잔잔한 이미지 배너</option>
+      <option value="none">없음</option></select></label>
+    <div data-show="signal">
+    <label class="row">시리즈 <select data-k="series">
+      <option value="ks11">KOSPI</option><option value="ixic">나스닥</option><option value="sox">필라델피아 반도체</option><option value="all">3개 겹침</option></select></label>
+    <label class="row">기간 <select data-k="period"><option value="252">최근 1년</option><option value="63">최근 3개월</option></select></label>
+    <label class="row">맥박(마지막 점) <input type="checkbox" data-k="pulse"></label>
+    <label class="row">출처 캡션 <input type="checkbox" data-k="cap"></label>
+    </div>
+    <label class="row">바탕 톤 <select data-k="tone">
+      <option value="white">흰색(현재)</option>
+      <option value="soft">primary-soft → 흰색 그라데이션</option>
+      <option value="canvas">canvas 회백색</option></select></label>
+    <label class="row">선 아래 면 채우기 <input type="checkbox" data-k="area"></label>
+    <label class="row">헤더바 <select data-k="hdr">
+      <option value="solid">흰색 + 아래 선(현재)</option>
+      <option value="glass">히어로와 이어지게(투명·블러)</option>
+      <option value="line">흰색 + 위 primary 2px 선</option></select></label>
+    <label class="row">선·무늬 진하기 <input type="range" data-k="op" min="5" max="45" step="1"></label>
+    <div data-show="image">
+    <label class="row">내 이미지 <input type="file" id="img" accept="image/*" style="max-width:150px;font-size:11px"></label>
+    <label class="row">글자 쪽 흰 막 <input type="range" data-k="scrim" min="0" max="95" step="5"></label>
+    <p class="hint" style="margin:6px 0 0">이미지가 없으면 토큰 색으로 만든 임시 그림이 보입니다. 실제 사진을 쓰려면 BSL CLAUDE.md §3(이미지 히어로 금지) 개정이 필요합니다.</p>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>배치</legend>
+    <label class="row">위치 <select data-k="layout">
+      <option value="split">히어로 안 · 오른쪽</option>
+      <option value="below">히어로 바로 아래 띠</option>
+      <option value="replace">카드가 주인공(제목 축소)</option></select></label>
+    <label class="row">모바일 카드 <select data-k="mobile">
+      <option value="stack">세로로 쌓기</option>
+      <option value="scroll">가로 넘기기</option></select></label>
+    <label class="row">미리보기 폭 <input type="range" data-k="width" min="360" max="1280" step="5"></label>
+  </fieldset>
+
+  <fieldset><legend>카드</legend>
+    <label class="row">스타일 <select data-k="card">
+      <option value="outline">테두리</option>
+      <option value="raised">그림자(raised)</option>
+      <option value="flat">구분선만</option></select></label>
+    <label class="row">분야 표시 <select data-k="cat">
+      <option value="chip">칩(primary-soft)</option>
+      <option value="bar">왼쪽 막대</option>
+      <option value="text">글자만</option></select></label>
+    <label class="row">모서리 <select data-k="radius">
+      <option value="8">8px (r-md)</option>
+      <option value="12">12px (r-lg)</option>
+      <option value="4">4px (r-sm)</option></select></label>
+    <label class="row">한줄 요약 <input type="range" data-k="lines" min="0" max="4" step="1"></label>
+    <label class="row">출처 링크 <input type="checkbox" data-k="src"></label>
+  </fieldset>
+
+  <fieldset><legend>머리말</legend>
+    <label class="row">회차 표시 <input type="checkbox" data-k="round"></label>
+    <label class="row">«시황 전체 보기» <input type="checkbox" data-k="more"></label>
+    <label class="row">시간대 <select data-k="time">
+      <option value="today">회차 있음(07:00 장전 이후)</option>
+      <option value="night">새벽 · 어제 마감 표시</option></select></label>
+  </fieldset>
+
+  <fieldset><legend>구독</legend>
+    <label class="row">구독 칸 <select data-k="sub">
+      <option value="hero">히어로 문구 아래(왼쪽)</option>
+      <option value="inline">카드 아래 한 줄</option>
+      <option value="side">카드 옆 상자</option>
+      <option value="button">버튼만(하단 폼으로)</option></select></label>
+    <label class="row">문구 <select data-k="cta">
+      <option value="0">매일 아침 메일로 받기</option>
+      <option value="1">무료로 구독하기</option>
+      <option value="2">내일 07:20 메일로 받아보기</option></select></label>
+    <label class="row">테스트 모드 띠 <input type="checkbox" data-k="test"></label>
+  </fieldset>
+</aside>
+<main>
+  <div class="stage"><div class="wlabel" id="wlabel"></div><div class="site" id="site"></div></div>
+  <div class="out"><pre id="prompt"></pre><button class="copy" id="copy">프롬프트 복사</button></div>
+</main>
+<script>
+const CARDS=[
+ {cat:"기술",title:"엔비디아 AI 독주 흔들려",line:"2027년 클라우드 AI 가속기용 HBM 수요 용량 기준 엔비디아 비중이 59.7%에서 38.6%로 줄고 구글은 19.3%에서 33.3%로 확대될 전망이다. 양사 생산량 격차가 40.4%p에서 5.3%p로 급감하고 오픈소스 TorchTPU 공개로 CUDA 의존도 완화 흐름도 나타나 AI 반도체 경쟁 구도가 재편되고 있다.",src:"biz.chosun.com"},
+ {cat:"금융",title:"보스턴다이내믹스 1조원 유상증자 추진",line:"현대차그룹 로봇 계열사 보스턴다이내믹스가 2028년 휴머노이드 아틀라스 양산 준비와 연구개발·생산시설 투자 자금 확보를 위해 내년 초 약 1조원 규모 유상증자를 추진한다. 구글과 엔비디아 등 글로벌 빅테크의 외부 투자 유치도 병행 검토 중이다.",src:"hankyung.com"},
+ {cat:"경제",title:"반도체 대형주 하락·아시아 부담 전이",line:"미국 필라델피아 반도체지수 하락과 대중 AI칩 수출규제, 미 국채금리 상승이 삼성전자·SK하이닉스 등 국내 반도체주 하락으로 전해졌다. 홍콩 AI 신규 상장주 차익 매물과 중국 광모듈 되돌림이 나타나며 대만은 TSMC 막판 반등으로 지수를 지지했다.",src:""}
+];
+const CTA=["매일 아침 메일로 받기","무료로 구독하기","내일 07:20 메일로 받아보기"];
+const DEFAULTS={layout:"below",mobile:"scroll",width:1120,card:"outline",cat:"bar",radius:"8",lines:3,src:true,round:true,more:true,time:"today",sub:"inline",cta:"0",test:true,bg:"signal",series:"all",period:252,op:22,tone:"canvas",area:true,hdr:"solid",hmode:"full",vh:720,draw:true,cross:true,rise:true,pulse:true,cap:true,scrim:70};
+const SERIES={"ks11":{"name":"KOSPI","unit":"pt","last":"2026-12-29","v":[4056.41,3994.51,4020.55,4105.93,4117.32,4108.62,4129.68,4220.56,4214.17,4309.63,4457.52,4525.48,4551.06,4552.37,4586.32,4624.79,4692.64,4723.1,4797.55,4840.74,4904.66,4885.75,4909.93,4952.53,4990.07,4949.59,5084.85,5170.81,5221.25,5224.36,4949.67,5288.08,5371.1,5163.57,5089.14,5298.04,5301.69,5354.49,5522.27,5507.01,5677.25,5808.53,5846.09,5969.64,6083.86,6307.27,6244.13,5791.91,5093.54,5583.9,5584.87,5251.87,5532.59,5609.95,5583.25,5487.24,5549.85,5640.48,5925.03,5763.22,5781.2,5405.75,5553.92,5642.21,5460.46,5438.87,5277.3,5052.46,5478.7,5234.05,5377.3,5450.33,5494.78,5872.34,5778.01,5858.87,5808.62,5967.75,6091.39,6226.05,6191.92,6219.09,6388.47,6417.93,6475.81,6475.63,6615.03,6641.02,6690.9,6598.87,6936.99,7384.56,7490.05,7498,7822.24,7643.15,7844.01,7981.41,7493.18,7516.04,7271.66,7208.95,7815.59,7847.71,8047.51,8228.7,8185.29,8476.15,8788.38,8801.49,8639.41,8160.59,7484.41,8096.93,7730.82,7763.95,8123.62,8545.98,8726.6,8864.24,9063.84,9052.42,9114.55,8203.84,8471.02,8930.3,8411.21,8394.65,8476.48,8303.41,7648.09,8088.34,8051.33,7656.31,7246.79,7291.91,7475.94,6806.93,6856.83,7284.41,6820.6,6516.27,6747.95,6797.7,7096.89,6690.62,6755.75,6023.66,5663.24,5593.56,6595.45,6257.45,6358.95,6598.26,6296.38,6258.77,6299.66,6345.53,6579.04,6813.34,6977.94,6869.83,6471.17,6852.58,6912.95,6696.96,6742.74,6808.21,6912.37,6788.88,6820.02,6835.8,6562.72,6579.48,6687.21,6995.39,6954.52,7051.64,7033.92,6909.91,6684.37,6627.26,6717.97,6715.41,6894.23,7007.72,7017.91,7080.92,6889.74,6870.81,6838.04,6971.35,7003.74,6941.39,6803.9,6625.93,6384.24,6035.35,6008.81,5554.22,5668.05,5768.01,5552.74,5735.66,5533.77,5550.3,5469.47,5638.34,6012.44,5937.66,5730.74,5859.08,5648.79,5683.8,5383.8,5059.69,5018.85,5239.13,5375.36,5342.73,5290.53,5100.5,4968.48,5067.44,5137.89,4869.96,4708.54,5006.03,4697.51,4711.21,4915.68,5221.17,5284.58,5348.86,5518.27,5241.55,5223.94,5328.41,5260.88,5351.09,5064.32,5131.24,5010.04,5039.69,5153.66,5150.48,5290.34,5173.41,5223.44,5246.43,5139.09,5225.47],"d":["25-12-17","25-12-18","25-12-19","25-12-22","25-12-23","25-12-24","25-12-26","25-12-29","25-12-30","26-01-02","26-01-05","26-01-06","26-01-07","26-01-08","26-01-09","26-01-12","26-01-13","26-01-14","26-01-15","26-01-16","26-01-19","26-01-20","26-01-21","26-01-22","26-01-23","26-01-26","26-01-27","26-01-28","26-01-29","26-01-30","26-02-02","26-02-03","26-02-04","26-02-05","26-02-06","26-02-09","26-02-10","26-02-11","26-02-12","26-02-13","26-02-19","26-02-20","26-02-23","26-02-24","26-02-25","26-02-26","26-02-27","26-03-03","26-03-04","26-03-05","26-03-06","26-03-09","26-03-10","26-03-11","26-03-12","26-03-13","26-03-16","26-03-17","26-03-18","26-03-19","26-03-20","26-03-23","26-03-24","26-03-25","26-03-26","26-03-27","26-03-30","26-03-31","26-04-01","26-04-02","26-04-03","26-04-06","26-04-07","26-04-08","26-04-09","26-04-10","26-04-13","26-04-14","26-04-15","26-04-16","26-04-17","26-04-20","26-04-21","26-04-22","26-04-23","26-04-24","26-04-27","26-04-28","26-04-29","26-04-30","26-05-04","26-05-06","26-05-07","26-05-08","26-05-11","26-05-12","26-05-13","26-05-14","26-05-15","26-05-18","26-05-19","26-05-20","26-05-21","26-05-22","26-05-26","26-05-27","26-05-28","26-05-29","26-06-01","26-06-02","26-06-04","26-06-05","26-06-08","26-06-09","26-06-10","26-06-11","26-06-12","26-06-15","26-06-16","26-06-17","26-06-18","26-06-19","26-06-22","26-06-23","26-06-24","26-06-25","26-06-26","26-06-29","26-06-30","26-07-01","26-07-02","26-07-03","26-07-06","26-07-07","26-07-08","26-07-09","26-07-10","26-07-13","26-07-14","26-07-15","26-07-16","26-07-20","26-07-21","26-07-22","26-07-23","26-07-24","26-07-27","26-07-28","26-07-29","26-07-30","26-07-31","26-08-03","26-08-04","26-08-05","26-08-06","26-08-07","26-08-10","26-08-11","26-08-12","26-08-13","26-08-14","26-08-18","26-08-19","26-08-20","26-08-21","26-08-24","26-08-25","26-08-26","26-08-27","26-08-28","26-08-31","26-09-01","26-09-02","26-09-03","26-09-04","26-09-07","26-09-08","26-09-09","26-09-10","26-09-11","26-09-14","26-09-15","26-09-16","26-09-17","26-09-18","26-09-21","26-09-22","26-09-23","26-09-28","26-09-29","26-09-30","26-10-01","26-10-02","26-10-06","26-10-07","26-10-08","26-10-12","26-10-13","26-10-14","26-10-15","26-10-16","26-10-19","26-10-20","26-10-21","26-10-22","26-10-23","26-10-26","26-10-27","26-10-28","26-10-29","26-10-30","26-11-02","26-11-03","26-11-04","26-11-05","26-11-06","26-11-09","26-11-10","26-11-11","26-11-12","26-11-13","26-11-16","26-11-17","26-11-18","26-11-19","26-11-20","26-11-23","26-11-24","26-11-25","26-11-26","26-11-27","26-11-30","26-12-01","26-12-02","26-12-03","26-12-04","26-12-07","26-12-08","26-12-09","26-12-10","26-12-11","26-12-14","26-12-15","26-12-16","26-12-17","26-12-18","26-12-21","26-12-22","26-12-23","26-12-24","26-12-28","26-12-29"]},"ixic":{"name":"나스닥","unit":"pt","last":"2026-12-28","v":[23593.1,23474.35,23419.08,23241.99,23235.63,23395.82,23547.17,23584.28,23480.02,23671.35,23733.9,23709.87,23471.75,23530.02,23515.39,22954.32,23224.82,23436.02,23501.24,23601.36,23817.1,23857.45,23685.12,23461.82,23592.11,23255.19,22904.58,22540.59,23031.21,23238.67,23102.47,23066.47,22597.15,22546.67,22578.38,22753.63,22682.73,22886.07,22627.27,22863.68,23152.08,22878.38,22668.21,22748.86,22516.69,22807.48,22748.99,22387.68,22695.95,22697.1,22716.13,22311.98,22105.36,22374.18,22479.53,22152.42,22090.69,21647.61,21946.76,21761.89,21929.82,21408.08,20948.36,20794.64,21590.63,21840.95,21879.18,21996.34,22017.85,22634.99,22822.42,22902.89,23183.74,23639.08,24016.02,24102.7,24468.48,24404.39,24259.96,24657.57,24438.5,24836.6,24887.1,24663.8,24673.24,24892.31,25114.44,25067.8,25326.13,25838.94,25806.2,26247.08,26274.13,26088.2,26402.34,26635.22,26225.14,26090.73,25870.71,26270.36,26293.1,26343.97,26656.18,26674.73,26917.47,26972.62,27086.81,27093.9,26853.98,26830.96,25709.43,25929.66,25678.82,25169.5,25809.66,25888.84,26683.94,26376.34,26021.66,26517.93,26166.6,25587.04,25476.64,25358.6,25297.62,25820.14,26213.72,26040.03,25832.67,26121.16,25818.69,25870.65,26206.89,26281.61,25873.18,26107.01,26269.23,25881.95,25520.24,25508.07,25837.21,25690.9,25137.69,24975.82,24932.08,24876.91,24442.94,25122.18,25373.85,25913.9,26584.99,26363.44,26348.35,26690.62,26605.36,26445.45,26588.49,26803.03,26729.16,26644.91,26289.71,26331.09,26067.17,26180.46,25980.19,26151.3,26130.2,26541.35,26402.42,26370.89,26099.77,26217.83,26584.06,26506.99,26421.41,26253.34,26081.72,26333.04,26186.41,25981.57,25978.43,26418.3,26522.54,27122.09,27244.28,26936.04,26939.37,27068.72,26820.38,26797.54,26861.06,26871.6,27190.86,27477.31,27599.79,27538.69,27193.34,27366.17,27245.9,27204.38,26692.87,26713.03,26140.03,26430.89,26424.82,26702.86,26008.86,25955.34,26169.38,26477.81,26549.85,26184.72,25437,25164.31,25372.01,25736.51,24315,24579.43,25253.14,25065.87,25466.19,25366.09,25136.27,24509.76,24328.38,24429.88,23879.2,22617.73,24089.56,23733.54,23585.8,24129.5,24479.21,24800.05,24689.01,24773.02,24186.78,23826.04,24026.11,24063.38,23334.34,23587.96,23308.75,23106.43,23448.5,24420.18,24888.18,25017.28,24745.98,25028.96,25187.15,25090.63],"d":["25-12-26","25-12-29","25-12-30","25-12-31","26-01-02","26-01-05","26-01-06","26-01-07","26-01-08","26-01-09","26-01-12","26-01-13","26-01-14","26-01-15","26-01-16","26-01-20","26-01-21","26-01-22","26-01-23","26-01-26","26-01-27","26-01-28","26-01-29","26-01-30","26-02-02","26-02-03","26-02-04","26-02-05","26-02-06","26-02-09","26-02-10","26-02-11","26-02-12","26-02-13","26-02-17","26-02-18","26-02-19","26-02-20","26-02-23","26-02-24","26-02-25","26-02-26","26-02-27","26-03-02","26-03-03","26-03-04","26-03-05","26-03-06","26-03-09","26-03-10","26-03-11","26-03-12","26-03-13","26-03-16","26-03-17","26-03-18","26-03-19","26-03-20","26-03-23","26-03-24","26-03-25","26-03-26","26-03-27","26-03-30","26-03-31","26-04-01","26-04-02","26-04-06","26-04-07","26-04-08","26-04-09","26-04-10","26-04-13","26-04-14","26-04-15","26-04-16","26-04-17","26-04-20","26-04-21","26-04-22","26-04-23","26-04-24","26-04-27","26-04-28","26-04-29","26-04-30","26-05-01","26-05-04","26-05-05","26-05-06","26-05-07","26-05-08","26-05-11","26-05-12","26-05-13","26-05-14","26-05-15","26-05-18","26-05-19","26-05-20","26-05-21","26-05-22","26-05-26","26-05-27","26-05-28","26-05-29","26-06-01","26-06-02","26-06-03","26-06-04","26-06-05","26-06-08","26-06-09","26-06-10","26-06-11","26-06-12","26-06-15","26-06-16","26-06-17","26-06-18","26-06-22","26-06-23","26-06-24","26-06-25","26-06-26","26-06-29","26-06-30","26-07-01","26-07-02","26-07-06","26-07-07","26-07-08","26-07-09","26-07-10","26-07-13","26-07-14","26-07-15","26-07-16","26-07-17","26-07-20","26-07-21","26-07-22","26-07-23","26-07-24","26-07-27","26-07-28","26-07-29","26-07-30","26-07-31","26-08-03","26-08-04","26-08-05","26-08-06","26-08-07","26-08-10","26-08-11","26-08-12","26-08-13","26-08-14","26-08-17","26-08-18","26-08-19","26-08-20","26-08-21","26-08-24","26-08-25","26-08-26","26-08-27","26-08-28","26-08-31","26-09-01","26-09-02","26-09-03","26-09-04","26-09-08","26-09-09","26-09-10","26-09-11","26-09-14","26-09-15","26-09-16","26-09-17","26-09-18","26-09-21","26-09-22","26-09-23","26-09-24","26-09-25","26-09-28","26-09-29","26-09-30","26-10-01","26-10-02","26-10-05","26-10-06","26-10-07","26-10-08","26-10-09","26-10-12","26-10-13","26-10-14","26-10-15","26-10-16","26-10-19","26-10-20","26-10-21","26-10-22","26-10-23","26-10-26","26-10-27","26-10-28","26-10-29","26-10-30","26-11-02","26-11-03","26-11-04","26-11-05","26-11-06","26-11-09","26-11-10","26-11-11","26-11-12","26-11-13","26-11-16","26-11-17","26-11-18","26-11-19","26-11-20","26-11-23","26-11-24","26-11-25","26-11-27","26-11-30","26-12-01","26-12-02","26-12-03","26-12-04","26-12-07","26-12-08","26-12-09","26-12-10","26-12-11","26-12-14","26-12-15","26-12-16","26-12-17","26-12-18","26-12-21","26-12-22","26-12-23","26-12-24","26-12-28"]},"sox":{"name":"필라델피아 반도체지수","unit":"pt","last":"2026-12-28","v":[7207.64,7178.27,7169.1,7083.13,7367.47,7446.45,7650.93,7574.87,7436.1,7638.78,7674.84,7747.99,7701.47,7837.3,7927.41,7794.19,8042.07,8055.17,7957.93,7927.04,8117.18,8306.74,8320.39,7998.47,8134.49,7966.33,7619.16,7614.64,8048.62,8162.58,8107.13,8291.86,8084.7,8137.86,8136.05,8214.35,8173.3,8260.42,8213.46,8332.34,8467.43,8197.26,8098.37,8137.36,7764.88,7914.48,7821.76,7514.74,7810.4,7865.12,7914.57,7643.17,7646.64,7796.24,7836.83,7795.13,7863.3,7670.61,7773.13,7872.71,7967.75,7585.87,7457.67,7142.33,7588.2,7802.31,7833.39,7916.11,8003.87,8510.92,8689.53,8889.83,9039.52,9224.12,9239.29,9329.35,9555.88,9599.21,9647.21,9909.27,10078.57,10513.66,10408.04,10035.58,10271.3,10503.7,10595.34,10534.66,10980.58,11472.75,11160.99,11775.5,12081.04,11717.26,12017.98,12073.78,11588.46,11302.52,11305.5,11813.29,11964.08,12202.54,12876.91,12702.19,12829.14,12829.38,12965.65,13726.27,13916.96,13617.5,12220.76,12906.69,12657.81,12206.46,13171.44,13371.47,14099.62,13294.22,13477.07,14341.78,14634.72,13482.51,13458.2,13940.87,13203.57,13709.66,14246.96,13353.28,12626.22,12900.14,12300.52,12574.97,12960,12967.16,12347.78,12661.93,12398.89,11867.5,11673.89,11743.85,12356.16,12410.67,12343.84,11818.88,11554.88,11035.68,10447.49,11302.99,11311.08,11430.35,12179.26,12008.88,12048.69,12356.79,11993.86,12098.47,12399.38,12456,12417.05,12621,11992.46,11738.23,11800.02,11740.37,11423.17,11588.04,11611.24,11882.17,11469.66,11535.05,11288.61,11339.25,11352.13,11735.26,11887.87,11931.32,11614.17,11824,11131.28,11175.55,11246.11,11599.49,11921.69,12433.17,12689.82,12534.28,12492.54,12668.93,12465.24,12629.16,12628.62,12829,13136.67,13172.74,13217.82,13066.15,12623.71,12572.42,12236.79,12208.79,11684.38,11581.21,11137.29,11316.34,11283.81,11505.56,10731.98,10779.46,11083.47,11482.5,11684,11518.2,10688.8,10328.33,10600.4,10268.65,9011.14,9390.25,10033.93,9998.33,10564.11,10506.67,10146.32,9610.65,9642.88,9652.8,9419.72,8408.59,9588.05,8832.5,8774.86,9186.71,9438.71,9883.19,9626.8,10002.29,9362.48,8991.85,8933.82,9228.14,8794.95,9167.84,8886.08,8840.19,9369.93,10180.03,10194.41,10125.62,9662.64,9831.27,9743.25,9825.07],"d":["25-12-26","25-12-29","25-12-30","25-12-31","26-01-02","26-01-05","26-01-06","26-01-07","26-01-08","26-01-09","26-01-12","26-01-13","26-01-14","26-01-15","26-01-16","26-01-20","26-01-21","26-01-22","26-01-23","26-01-26","26-01-27","26-01-28","26-01-29","26-01-30","26-02-02","26-02-03","26-02-04","26-02-05","26-02-06","26-02-09","26-02-10","26-02-11","26-02-12","26-02-13","26-02-17","26-02-18","26-02-19","26-02-20","26-02-23","26-02-24","26-02-25","26-02-26","26-02-27","26-03-02","26-03-03","26-03-04","26-03-05","26-03-06","26-03-09","26-03-10","26-03-11","26-03-12","26-03-13","26-03-16","26-03-17","26-03-18","26-03-19","26-03-20","26-03-23","26-03-24","26-03-25","26-03-26","26-03-27","26-03-30","26-03-31","26-04-01","26-04-02","26-04-06","26-04-07","26-04-08","26-04-09","26-04-10","26-04-13","26-04-14","26-04-15","26-04-16","26-04-17","26-04-20","26-04-21","26-04-22","26-04-23","26-04-24","26-04-27","26-04-28","26-04-29","26-04-30","26-05-01","26-05-04","26-05-05","26-05-06","26-05-07","26-05-08","26-05-11","26-05-12","26-05-13","26-05-14","26-05-15","26-05-18","26-05-19","26-05-20","26-05-21","26-05-22","26-05-26","26-05-27","26-05-28","26-05-29","26-06-01","26-06-02","26-06-03","26-06-04","26-06-05","26-06-08","26-06-09","26-06-10","26-06-11","26-06-12","26-06-15","26-06-16","26-06-17","26-06-18","26-06-22","26-06-23","26-06-24","26-06-25","26-06-26","26-06-29","26-06-30","26-07-01","26-07-02","26-07-06","26-07-07","26-07-08","26-07-09","26-07-10","26-07-13","26-07-14","26-07-15","26-07-16","26-07-17","26-07-20","26-07-21","26-07-22","26-07-23","26-07-24","26-07-27","26-07-28","26-07-29","26-07-30","26-07-31","26-08-03","26-08-04","26-08-05","26-08-06","26-08-07","26-08-10","26-08-11","26-08-12","26-08-13","26-08-14","26-08-17","26-08-18","26-08-19","26-08-20","26-08-21","26-08-24","26-08-25","26-08-26","26-08-27","26-08-28","26-08-31","26-09-01","26-09-02","26-09-03","26-09-04","26-09-08","26-09-09","26-09-10","26-09-11","26-09-14","26-09-15","26-09-16","26-09-17","26-09-18","26-09-21","26-09-22","26-09-23","26-09-24","26-09-25","26-09-28","26-09-29","26-09-30","26-10-01","26-10-02","26-10-05","26-10-06","26-10-07","26-10-08","26-10-09","26-10-12","26-10-13","26-10-14","26-10-15","26-10-16","26-10-19","26-10-20","26-10-21","26-10-22","26-10-23","26-10-26","26-10-27","26-10-28","26-10-29","26-10-30","26-11-02","26-11-03","26-11-04","26-11-05","26-11-06","26-11-09","26-11-10","26-11-11","26-11-12","26-11-13","26-11-16","26-11-17","26-11-18","26-11-19","26-11-20","26-11-23","26-11-24","26-11-25","26-11-27","26-11-30","26-12-01","26-12-02","26-12-03","26-12-04","26-12-07","26-12-08","26-12-09","26-12-10","26-12-11","26-12-14","26-12-15","26-12-16","26-12-17","26-12-18","26-12-21","26-12-22","26-12-23","26-12-24","26-12-28"]}};
+let userImg=null;
+const PRESETS={
+ "확정안(그대로)":{},
+ "추천 보완(톤+면+헤더)":{tone:"soft",area:true,hdr:"glass"},
+ "회백 바탕 + 면":{tone:"canvas",area:true},
+ "시그널 3개 겹침":{series:"all",op:22},
+ "격자(차트 종이)":{bg:"grid"},
+ "잔잔한 이미지 배너":{bg:"image"},
+ "배경 없음":{bg:"none"},
+ "모바일 점검(375)":{width:375},
+ "새벽 상태":{time:"night"}
+};
+const state={...DEFAULTS};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function bind(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    const k=el.dataset.k;
+    const ev=el.type==="range"?"input":"change";
+    el.addEventListener(ev,()=>{state[k]=el.type==="checkbox"?el.checked:(el.type==="range"||k==="period"?+el.value:el.value);updateAll();});
+  });
+  const p=$("#presets");
+  Object.keys(PRESETS).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{Object.assign(state,DEFAULTS,PRESETS[n]);sync();updateAll();};p.appendChild(b);});
+}
+function sync(){document.querySelectorAll("[data-k]").forEach(el=>{const v=state[el.dataset.k];if(el.type==="checkbox")el.checked=v;else el.value=v;});}
+
+function cardsHtml(mobile){
+  const cls=["card",state.card,state.cat==="bar"&&state.card!=="flat"?"bar":""].join(" ");
+  const cards=CARDS.map(c=>{
+    const src=state.src?(c.src?'<a class="src" href="#">출처 · '+c.src+' ↗</a>':'<span class="src none">출처 없음</span>'):"";
+    const line=state.lines>0?'<p class="cline" style="-webkit-line-clamp:'+state.lines+'">'+esc(c.line)+'</p>':"";
+    return '<article class="'+cls+'" style="border-radius:'+state.radius+'px"><span class="cat '+state.cat+'">'+c.cat+'</span><h4 class="ctitle">'+esc(c.title)+'</h4>'+line+src+'</article>';
+  }).join("");
+  let cols;
+  if(mobile) cols=state.mobile==="scroll"?"":"1fr";
+  else if(state.layout==="split") cols=state.sub==="side"?"1fr":"1fr";
+  else cols="repeat(3,1fr)";
+  const scroll=mobile&&state.mobile==="scroll";
+  return '<div class="cards'+(scroll?" scroll":"")+'" style="'+(cols?"grid-template-columns:"+cols:"")+'">'+cards+'</div>';
+}
+function headHtml(){
+  const label=state.time==="today"?"오늘의 시황":"어제 마감 시황";
+  const r=state.round?'<span class="round">'+(state.time==="today"?"12-30 19:00 마감 회차":"12-30 19:00 마감 · 오늘 07:00 장전 회차 전")+'</span>':"";
+  const more=state.more?'<a class="more" href="#">시황 전체 보기 →</a>':"";
+  return '<div class="bhead"><div><h3>'+label+'</h3>'+r+'</div>'+more+'</div>';
+}
+function subHtml(){
+  const t=CTA[+state.cta];
+  const dis=state.test?" disabled":"";
+  const note=state.test?'<p class="note">테스트 모드 — 개발 중에는 제출되지 않습니다.</p>':'<p class="note">무료 · 언제든 해지할 수 있습니다.</p>';
+  if(state.sub==="button") return '<form onsubmit="return false"><button class="go" type="button">'+t+' ↓</button></form>';
+  const f='<form onsubmit="return false"><input class="em" type="email" placeholder="이메일 주소" aria-label="이메일 주소"><button class="go"'+dis+'>'+t+'</button>'+note+'</form>';
+  if(state.sub==="side") return '<div class="subbox"><p class="sublead">'+t+'</p>'+f.replace('>'+t+'</button>','>구독</button>')+'</div>';
+  return f;
+}
+function linePath(v,w,h,top,bot){const lo=Math.min(...v),hi=Math.max(...v);return v.map((x,i)=>(i?"L":"M")+(i*(w/(v.length-1))).toFixed(1)+" "+(bot-(x-lo)/(hi-lo||1)*(bot-top)).toFixed(1)).join(" ");}
+function bgHtml(){
+  const a=state.op/100, W=1200,H=600;
+  if(state.bg==="none") return "";
+  if(state.bg==="grid"){
+    const v=SERIES.ks11.v.slice(-state.period);
+    return '<div class="bgl" style="background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px;opacity:'+(a*2.2).toFixed(2)+'"></div><div class="bgl"><svg viewBox="0 0 1200 600" preserveAspectRatio="none"><path d="'+linePath(v,W,H,250,570)+'" fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" opacity="'+Math.min(1,a*1.5).toFixed(2)+'"/></svg></div>';
+  }
+  if(state.bg==="image"){
+    const s=state.scrim/100;
+    const scrim='<div class="bgl" style="background:linear-gradient(90deg,rgba(255,255,255,'+s+') 0%,rgba(255,255,255,'+(s*0.6).toFixed(2)+') 40%,rgba(255,255,255,0) 75%)"></div>';
+    if(userImg) return '<div class="bgl" style="background:url('+userImg+') center/cover no-repeat"></div>'+scrim;
+    const k=state.op/18;
+    return '<div class="bgl" style="background:linear-gradient(160deg,var(--primary-soft) 0%,var(--surface) 70%)"></div><div class="bgl"><svg viewBox="0 0 1200 600" preserveAspectRatio="none">'
+      +'<path d="M0 420 C200 360 380 470 600 410 S1000 330 1200 380 L1200 600 L0 600Z" fill="var(--primary)" opacity="'+(0.10*k).toFixed(3)+'"/>'
+      +'<path d="M0 480 C240 430 420 520 640 470 S1020 420 1200 450 L1200 600 L0 600Z" fill="var(--primary)" opacity="'+(0.14*k).toFixed(3)+'"/>'
+      +'<path d="M0 540 C260 500 460 570 700 530 S1040 500 1200 520 L1200 600 L0 600Z" fill="var(--primary)" opacity="'+(0.20*k).toFixed(3)+'"/></svg></div>'+scrim;
+  }
+  const keys=state.series==="all"?["ks11","ixic","sox"]:[state.series];
+  const full=state.hmode==="full", T0=full?440:250, B0=full?590:570;
+  window.GEO={keys,T0,B0};
+  const ops=[1,0.6,0.35]; const dash=["","",'stroke-dasharray="0.004 0.004"'];
+  let paths="", dot="";
+  if(state.area){const v0=SERIES[keys[0]].v.slice(-state.period);
+    paths+='<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--primary);stop-opacity:'+Math.min(.5,a*0.9).toFixed(2)+'"/><stop offset="1" style="stop-color:var(--primary);stop-opacity:0"/></linearGradient></defs><path d="'+linePath(v0,W,H,T0,B0)+' L1200 600 L0 600Z" fill="url(#ag)" class="areaf"/>';}
+  keys.forEach((k,i)=>{
+    const v=SERIES[k].v.slice(-state.period);
+    const top=T0+i*25, bot=B0-i*10;
+    paths+='<path class="'+(i===2?"dz":"ln")+' d'+(i+1)+'" pathLength="1" d="'+linePath(v,W,H,top,bot)+'" fill="none" stroke="var(--primary)" stroke-width="2" vector-effect="non-scaling-stroke" '+dash[i]+' opacity="'+Math.min(1,a*1.5*ops[i]).toFixed(2)+'"/>';
+    if(i===0){const lo=Math.min(...v),hi=Math.max(...v);const y=bot-(v[v.length-1]-lo)/(hi-lo||1)*(bot-top);
+      const yp=(y/600*100).toFixed(2);
+      dot='<span class="sdot" style="top:'+yp+'%;opacity:'+Math.min(1,a*3).toFixed(2)+'"></span>'+(state.pulse?'<span class="sdot ring" style="top:'+yp+'%"></span>':"");}
+  });
+  const cap=state.cap?'<div class="bgcap">배경: '+keys.map(k=>SERIES[k].name).join(" · ")+' 최근 '+(state.period==252?"1년":"3개월")+' · '+SERIES[keys[0]].last+' 기준</div>':"";
+  return '<div class="bgl"><svg class="'+(full&&state.draw?"draw":"")+'" viewBox="0 0 1200 600" preserveAspectRatio="none">'+paths+'</svg></div><div class="bgl">'+dot+'</div>'+cap;
+}
+function renderPreview(){
+  document.querySelectorAll("[data-show]").forEach(el=>el.style.display=el.dataset.show===state.bg?"":"none");
+  const w=state.width, mobile=w<640;
+  const site=$("#site"); site.style.width=w+"px"; site.className="site"+(mobile?" mobile":"");
+  $("#wlabel").textContent=w+"px"+(mobile?" · 모바일 배치":"");
+  const banner=headHtml()+(state.sub==="side"&&!mobile
+      ? '<div style="display:grid;grid-template-columns:'+(state.layout==="split"?"1fr":"3fr 1fr")+';gap:16px;align-items:start">'+cardsHtml(mobile)+subHtml()+'</div>'
+      : cardsHtml(mobile)+(state.sub==="hero"?"":'<div style="margin-top:16px">'+subHtml()+'</div>'));
+  const titleSize=state.layout==="replace"?"1.5rem":"";
+  const heroText='<div><span class="kicker">매일 아침, 신호를 읽습니다</span><h2 class="t" style="'+(titleSize?"font-size:"+titleSize:"")+'">흩어진 기술·금융·경제 신호를<br>매일 하나의 브리핑으로.</h2>'+(state.layout==="replace"?"":'<p class="sub">기술·금융·경제 신호를 매일 선별해 하나의 브리핑으로 보내 드립니다.</p>')+(state.sub==="hero"?'<div style="margin-top:24px">'+subHtml()+'</div>':"")+'</div>';
+  let body;
+  if(state.layout==="split"&&!mobile){
+    body='<section class="hero">'+bgHtml()+'<div class="hero-in" style="grid-template-columns:1fr 1.15fr;align-items:start">'+heroText+'<div>'+banner+'</div></div></section>';
+  } else if(state.layout==="replace"){
+    body='<section class="hero">'+bgHtml()+'<div class="hero-in">'+heroText+'<div>'+banner+'</div></div></section>';
+  } else {
+    body='<section class="hero">'+bgHtml()+'<div class="hero-in">'+heroText+'</div></section><section class="band"><div class="band-in">'+banner+'</div></section>';
+  }
+  const toneBg={white:"var(--surface)",soft:"linear-gradient(180deg,var(--primary-soft) 0%,var(--surface) 100%)",canvas:"var(--canvas)"}[state.tone];
+  const hdrTop={white:"var(--surface)",soft:"var(--primary-soft)",canvas:"var(--canvas)"}[state.tone];
+  let hdrStyle="";
+  if(state.hdr==="glass") hdrStyle="background:"+hdrTop+";border-bottom:0;backdrop-filter:blur(8px)";
+  if(state.hdr==="line") hdrStyle="border-top:2px solid var(--primary)";
+  body=body.replace(/<section class="hero">/g,'<section class="hero" style="background:'+toneBg+'">');
+  const full=state.hmode==="full";
+  if(full){
+    body='<section class="hero full" style="background:'+toneBg+';min-height:'+state.vh+'px">'+bgHtml()
+      +'<div class="hero-c"><span class="kchip">매일 아침, 신호를 읽습니다</span><h2 class="ht" style="font-size:'+Math.max(30,Math.min(60,state.width*0.06))+'px">흩어진 기술·금융·경제 신호를'+(state.width<640?" ":"<br>")+'매일 하나의 브리핑으로.</h2><p class="hs">기술·금융·경제 신호를 매일 선별해 하나의 브리핑으로 보내 드립니다.</p>'
+      +'<div class="hcta"><button class="go" type="button" id="heroCta">'+CTA[+state.cta]+'</button><span class="micro">무료 · 언제든 해지</span></div></div>'
+      +'<a class="hint-down" href="#" id="hintDown">오늘의 시황 ↓</a><div class="xh"></div><div class="xtip"></div></section>'
+      +'<section class="band" id="todayBand"><div class="band-in'+(state.rise?" reveal":"")+'">'+banner+'</div></section>';
+  }
+  site.innerHTML='<div class="hdr" style="'+hdrStyle+'"><span>Briefing Signal Lab</span><nav><span>시장</span><span>대시보드</span><span>서재</span><span>캘린더</span></nav></div>'
+    +(state.test?'<div class="testbar">BSL 2.0 미리보기 · 테스트 모드 — /v2/ 는 검색 비노출이며 구독이 제출되지 않습니다</div>':"")
+    +body+'<div class="below">(아래: 서비스 정의 · 최신 발행물 · 대시보드 티저 · 하단 구독 폼 — 이번 범위 밖)</div>';
+  document.querySelectorAll("[data-showh]").forEach(el=>el.style.display=el.dataset.showh===state.hmode?"":"none");
+  if(!full) return;
+  const stage=$(".stage"), hero=site.querySelector(".hero.full"), band=site.querySelector("#todayBand");
+  const goBand=(focus)=>{stage.scrollTo({top:band.getBoundingClientRect().top-stage.getBoundingClientRect().top+stage.scrollTop-8,behavior:"smooth"});if(focus){const i=band.querySelector("input.em");if(i)setTimeout(()=>i.focus({preventScroll:true}),400);}};
+  site.querySelector("#hintDown").onclick=e=>{e.preventDefault();goBand(false);};
+  site.querySelector("#heroCta").onclick=()=>goBand(true);
+  if(state.rise){const el=band.querySelector(".reveal");const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){el.classList.add("is-in");io.disconnect();}}),{root:stage,threshold:.2});io.observe(el);}
+  if(state.cross&&state.bg==="signal"){
+    const xh=hero.querySelector(".xh"), tip=hero.querySelector(".xtip");
+    hero.addEventListener("mousemove",e=>{
+      const r=hero.getBoundingClientRect(), x=e.clientX-r.left, fr=Math.max(0,Math.min(1,x/r.width));
+      const G=window.GEO; let html="", y0=0;
+      G.keys.forEach((k,i)=>{const v=SERIES[k].v.slice(-state.period), d=SERIES[k].d.slice(-state.period); const n=v.length, j=Math.round(fr*(n-1));
+        const lo=Math.min(...v),hi=Math.max(...v),top=G.T0+i*25,bot=G.B0-i*10;
+        if(i===0){y0=(bot-(v[j]-lo)/(hi-lo||1)*(bot-top))/600*r.height;html+='<div style="color:var(--muted)">20'+d[j]+'</div>';}
+        html+='<div><b>'+SERIES[k].name+'</b> '+v[j].toLocaleString("ko-KR")+'</div>';});
+      xh.style.display="block"; xh.style.left=x+"px";
+      tip.innerHTML=html; tip.style.display="block";
+      const tw=tip.offsetWidth; tip.style.left=(x+12+tw>r.width?x-12-tw:x+12)+"px"; tip.style.top=Math.max(8,y0-60)+"px";
+    });
+    hero.addEventListener("mouseleave",()=>{xh.style.display="none";tip.style.display="none";});
+  }
+}
+const NAMES={layout:{split:"히어로 안 오른쪽",below:"히어로 바로 아래 띠",replace:"카드가 주인공(히어로 제목 축소, 부제 생략)"},
+ mobile:{stack:"세로로 쌓기",scroll:"가로 넘기기(스크롤 스냅, 한 장 82% 폭)"},
+ card:{outline:"테두리(1px border)",raised:"그림자(e-raised)",flat:"배경 없이 위 구분선만"},
+ cat:{chip:"primary-soft 칩",bar:"왼쪽 3px primary 막대 + muted 글자",text:"muted 글자만"},
+ sub:{hero:"히어로 문구 바로 아래(분할 배치에서 왼쪽 열, 카드와 같은 첫 화면)",inline:"카드 아래 한 줄(이메일 칸 + 버튼)",side:"카드 옆 상자",button:"버튼만 두고 하단 구독 폼으로 스크롤"},
+ time:{today:"",night:""}};
+function updatePrompt(){
+  const ch=[];
+  if(state.layout!==DEFAULTS.layout) ch.push("배치는 "+NAMES.layout[state.layout]);
+  if(state.card!==DEFAULTS.card) ch.push("카드 스타일은 "+NAMES.card[state.card]);
+  if(state.cat!==DEFAULTS.cat) ch.push("분야 표시는 "+NAMES.cat[state.cat]);
+  if(state.radius!==DEFAULTS.radius) ch.push("카드 모서리 "+state.radius+"px");
+  if(state.lines!==DEFAULTS.lines) ch.push(state.lines===0?"한줄 요약은 숨기고 제목만":"한줄 요약은 "+state.lines+"줄에서 말줄임");
+  if(state.src!==DEFAULTS.src) ch.push("출처 링크는 표시하지 않음");
+  if(state.round!==DEFAULTS.round) ch.push("회차 표시(예: 12-30 19:00 마감 회차)는 생략");
+  if(state.more!==DEFAULTS.more) ch.push("«시황 전체 보기» 링크 생략");
+  if(state.sub!==DEFAULTS.sub) ch.push("구독 칸은 "+NAMES.sub[state.sub]);
+  if(state.cta!==DEFAULTS.cta) ch.push("구독 버튼 문구는 «"+CTA[+state.cta]+"»");
+  if(state.mobile!==DEFAULTS.mobile) ch.push("모바일(640px 미만)에서는 카드를 "+NAMES.mobile[state.mobile]);
+  const BGN={signal:"라이브 시그널 라인",grid:"격자 + 시그널 한 줄",image:"잔잔한 이미지 배너",none:"배경 없음"};
+  const SN={ks11:"KOSPI",ixic:"나스닥",sox:"필라델피아 반도체지수",all:"KOSPI·나스닥·필라델피아 반도체 3개 겹침(진하기 1 / 0.6 / 0.35, 세 번째는 점선)"};
+  let bgp;
+  if(state.bg==="signal") bgp="히어로 배경은 «라이브 시그널 라인»: assets/data/dashboard.json 의 "+SN[state.series]+" 최근 "+(state.period==252?"1년(252거래일)":"3개월(63거래일)")+" 종가를 primary 색 2px 선으로 히어로 전체 폭에 그립니다(선 진하기 약 "+Math.min(100,Math.round(state.op*1.5))+"%, 새 색 없음)."+(state.pulse?" 마지막 점에 2.4초 주기 맥박 애니메이션을 두고 prefers-reduced-motion 이면 멈춥니다.":"")+(state.cap?" 오른쪽 아래에 «배경: 시리즈 · 기간 · 기준일» 캡션을 muted 12px 로 답니다.":"")+" 기존 손그림 시그널 SVG 를 대체합니다.";
+  else if(state.bg==="grid") bgp="히어로 배경은 border 색 1px 격자(32px 간격, 투명도 약 "+Math.round(state.op*2.2)+"%) 위에 KOSPI 최근 시그널 한 줄.";
+  else if(state.bg==="image") bgp="히어로 배경은 잔잔한 이미지 배너"+(userImg?"(사용자가 고른 이미지, cover)":"(토큰 색 primary-soft→surface 그라데이션 + primary 저투명 물결 3겹)")+"이고, 글자 쪽(왼쪽)에 흰 막 "+state.scrim+"%를 겹쳐 대비를 지킵니다. ⚠ 실제 사진·일러스트를 쓰려면 BSL CLAUDE.md §3 «이미지 히어로 금지»를 먼저 개정해야 합니다.";
+  else bgp="히어로 배경은 두지 않습니다.";
+  let p="BSL 2.0 메인(/v2/)의 «오늘의 시황» 배너와 히어로 배경을 이 설계로 확정합니다.\n"
+   +bgp+"\n"
+   +"배너(확정): 시장-일일 공개 CSV에서 가장 최근 회차의 카드를 기술·금융·경제 분야별 1장씩 골라, 히어로 바로 아래 띠에 테두리 카드 3열로 둡니다. 분야는 왼쪽 3px primary 막대 + muted 글자, 제목 아래 한줄 요약 3줄 말줄임, 출처URL 이 있으면 «출처 · 도메인 ↗» 링크(없으면 «출처 없음»). 머리말에 회차(예: 12-30 19:00 마감 회차)와 «시황 전체 보기 →»(market.html), 카드 아래 한 줄에 이메일 칸 + «매일 아침 메일로 받기» 버튼. 모바일(640px 미만)은 카드를 가로 넘기기(스크롤 스냅, 한 장 82% 폭).\n"
+   +"자정~07:00 처럼 오늘 회차가 없으면 빈 배너 대신 제목을 «어제 마감 시황»으로 바꿔 어제 마지막 회차를 보입니다.\n"
+   +"개발 중에는 상단 테스트 모드 띠와 비활성 구독 버튼(«테스트 모드 — 제출되지 않습니다»)을 둡니다.";
+  const ex=[];
+  if(state.tone==="soft") ex.push("히어로 바탕을 위에서 아래로 primary-soft → surface 세로 그라데이션으로 칠합니다(시그널 라인은 그 위)");
+  if(state.tone==="canvas") ex.push("히어로 바탕을 canvas(회백색)로 칠해 아래 흰 띠와 구분합니다");
+  if(state.area) ex.push("첫 시리즈(KOSPI) 선 아래 면을 primary → 투명 세로 그라데이션으로 채웁니다(맨 위 불투명도 약 "+Math.round(Math.min(.5,state.op/100*0.9)*100)+"%)");
+  if(state.hdr==="glass") ex.push("상단 헤더바는 히어로 바탕의 맨 위 색과 같게 하고 아래 테두리를 없애 히어로와 한 면으로 잇습니다. 스크롤해 붙어 있는 동안에는 반투명 surface + backdrop-filter blur(8px)");
+  if(state.hdr==="line") ex.push("상단 헤더바 맨 위에 primary 2px 선을 둡니다");
+  if(ex.length) p+="\n\n추가(밋밋함 보완): "+ex.join("; ")+".";
+  if(state.hmode==="full"){const ix=["히어로를 첫 화면 전체(min-height 100svh, 헤더 제외) 한 장면으로 키우고 가운데 정렬: primary-soft 알약 kicker, 기존 .hero__title 크기(clamp(2rem,6vw,3.75rem)) 제목, muted 부제, 그 아래 primary 버튼 «"+CTA[+state.cta]+"»(누르면 아래 «오늘의 시황» 구독 칸으로 부드럽게 스크롤하고 이메일 칸에 포커스)과 muted 12px «무료 · 언제든 해지»","시그널 선은 히어로 아래쪽(높이의 73~98%)에만 그려 제목·부제·버튼과 겹치지 않게(셋째 점선은 그려짐 대신 0.8초 뒤 페이드인)","히어로 맨 아래 가운데에 «오늘의 시황 ↓» 링크"];
+    if(state.draw) ix.push("들어올 때 3선이 왼쪽→오른쪽으로 1.5초간 그려지며 등장(pathLength=1 + stroke-dashoffset, 둘째·셋째 0.2초씩 지연), 면 채우기는 1.2초 뒤 페이드인");
+    if(state.cross) ix.push("마우스를 히어로 위에서 움직이면 세로 1px border 색 십자선과 작은 surface 툴팁(날짜 + 세 지수 값, ko-KR 천 단위)을 보이고 벗어나면 숨김 — 터치 기기는 생략");
+    if(state.rise) ix.push("«오늘의 시황» 띠는 화면에 20% 들어올 때 기존 .reveal(0.6초, 12px 위로)로 떠오름");
+    ix.push("prefers-reduced-motion 이면 그려짐·맥박·떠오름 없이 완성 상태로 표시");
+    p+="\n\n인터랙티브 히어로(Q8-2): "+ix.join("; ")+".";}
+  if(ch.length) p+="\n\n기본에서 바꾼 점: "+ch.join("; ")+".";
+  else p+="\n\n(추천 기본값 그대로)";
+  p+="\n\n색·여백·반경은 BSL style.css 토큰만 사용하고, 새 파일은 public/v2/ · assets/v2/ 에만 만듭니다.";
+  $("#prompt").textContent=p;
+}
+function updateAll(){renderPreview();updatePrompt();}
+$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#prompt").textContent);}catch(e){const r=document.createRange();r.selectNodeContents($("#prompt"));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand("copy");}
+  const b=$("#copy");b.textContent="복사됨!";setTimeout(()=>b.textContent="프롬프트 복사",1200);};
+$("#replay").onclick=()=>updateAll();
+$("#img").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{userImg=r.result;updateAll();};r.readAsDataURL(f);});
+bind();sync();updateAll();
+</script></body></html>
