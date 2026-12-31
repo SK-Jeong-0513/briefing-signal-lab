@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 개발 중 미리보기: 검색 비노출. GA·방문 비콘도 넣지 않는다(현행 사이트 기준선이 섞인다). 이행 2단계에서 함께 바꾼다. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>메인 미리보기 — Briefing Signal Lab 2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/v2/main.css" />
+  <!-- favicon: Lucide newspaper (CLAUDE.md App icon) --><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iIzI0NTRENiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQgNCkgc2NhbGUoMC42NjY3KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIuMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDE4aC01Ii8+PHBhdGggZD0iTTE4IDE0aC04Ii8+PHBhdGggZD0iTTQgMjJoMTZhMiAyIDAgMCAwIDItMlY0YTIgMiAwIDAgMC0yLTJIOGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMS00IDB2LTlhMiAyIDAgMCAxIDItMmgyIi8+PHJlY3Qgd2lkdGg9IjgiIGhlaWdodD0iNCIgeD0iMTAiIHk9IjYiIHJ4PSIxIi8+PC9nPjwvc3ZnPgo=">
+</head>
+<body class="v2">
+
+  <header class="header" id="hdr">
+    <div class="wrap header__inner">
+      <a class="brand" href="#top" aria-label="Briefing Signal Lab">
+        <svg class="brand__mark" viewBox="0 0 26 26" aria-hidden="true">
+          <rect class="mark__bg" x="1" y="1" width="24" height="24" rx="6"/>
+          <path class="mark__line" d="M4 17 L9 11 L13 14 L17 7 L22 12" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="mark__dot" cx="17" cy="7" r="2"/>
+        </svg>
+        <span class="brand__name">브리핑 시그널 랩</span>
+      </a>
+      <nav class="nav" aria-label="주요">
+        <a class="nav__link" href="../tech.html">기술</a>
+        <a class="nav__link" href="../economy.html">경제</a>
+        <a class="nav__link" href="../finance.html">금융</a>
+        <a class="nav__link" href="../market.html">시장</a>
+        <a class="nav__link" href="../dashboard.html">대시보드</a>
+        <a class="nav__link" href="../library.html">서재</a>
+        <a class="nav__link" href="../calendar.html">경제 캘린더</a>
+      </nav>
+      <div class="header__actions">
+        <a class="btn btn--primary btn--sm" href="#today" data-subscribe>무료 구독</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="v2-first">
+      <p class="v2-testbar">BSL 2.0 미리보기 · 테스트 모드 — 검색에 노출되지 않으며 구독이 제출되지 않습니다</p>
+
+      <section class="v2-hero" id="hero">
+        <div class="v2-hero__bg" id="signal" aria-hidden="true"></div>
+        <div class="wrap v2-hero__inner">
+          <span class="hero__kicker">매일 아침, 신호를 읽습니다</span>
+          <h1 class="hero__title">흩어진 기술·금융·경제 신호를 <br class="v2-br">매일 하나의 브리핑으로.</h1>
+          <p class="hero__sub">기술·금융·경제 신호를 매일 선별해 하나의 브리핑으로 보내 드립니다.</p>
+          <div class="v2-hero__cta">
+            <a class="btn btn--primary" href="#today" data-subscribe>매일 아침 메일로 받기</a>
+            <span class="v2-micro">무료 · 언제든 해지</span>
+          </div>
+        </div>
+        <a class="v2-hint" href="#today">오늘의 시황 ↓</a>
+        <p class="v2-cap" id="signal-cap"></p>
+        <div class="v2-xh" id="xh" hidden></div>
+        <div class="v2-xtip" id="xtip" hidden></div>
+      </section>
+    </div>
+
+    <!-- 오늘의 시황 -->
+    <section class="v2-band v2-band--surface" id="today">
+      <div class="wrap reveal">
+        <div class="v2-head">
+          <div>
+            <h2 class="v2-h2" id="today-title">오늘의 시황</h2>
+            <p class="v2-round" id="today-round"></p>
+          </div>
+          <a class="v2-more" href="../market.html">시황 전체 보기 →</a>
+        </div>
+        <div class="v2-cards" id="today-cards" tabindex="0" aria-label="분야별 시황 카드" aria-live="polite">
+          <p class="v2-state">시황을 불러오는 중입니다…</p>
+        </div>
+        <form class="v2-form" data-test-form novalidate>
+          <div class="v2-form__row">
+            <input class="v2-input" id="today-email" type="email" autocomplete="email" inputmode="email" placeholder="이메일 주소" aria-label="이메일 주소" />
+            <button class="btn btn--primary v2-submit" type="submit" disabled>매일 아침 메일로 받기</button>
+          </div>
+          <label class="v2-consent"><input type="checkbox" /> <span>브리핑 메일 수신에 동의합니다. 언제든 메일 하단 링크로 해지할 수 있습니다.</span></label>
+          <p class="v2-micro">테스트 모드 — 제출되지 않습니다</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 최신 발행물 -->
+    <section class="v2-band" id="latest">
+      <div class="wrap reveal">
+        <div class="v2-head">
+          <h2 class="v2-h2">최신 발행물</h2>
+          <a class="v2-more" href="../library.html">서재 전체 보기 →</a>
+        </div>
+        <div class="v2-cards" id="latest-cards" tabindex="0" aria-label="최신 발행물 카드" aria-live="polite">
+          <p class="v2-state">발행물을 불러오는 중입니다…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 맞춤 구독 -->
+    <section class="v2-band v2-band--surface" id="custom">
+      <div class="wrap reveal">
+        <div class="v2-head">
+          <div>
+            <h2 class="v2-h2">관심 분야만 골라 받기</h2>
+            <p class="v2-round">분야를 고르면 이번 주 브리핑이 어떻게 보이는지 바로 확인할 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="v2-custom">
+          <div id="picker"></div>
+          <div>
+            <h3 class="v2-h3" id="preview-title">맞춤 미리보기</h3>
+            <div id="preview" aria-live="polite"><p class="v2-state">주간 브리핑을 불러오는 중입니다…</p></div>
+          </div>
+        </div>
+        <form class="v2-form" data-test-form novalidate>
+          <p class="v2-picked" id="picked"></p>
+          <div class="v2-form__row">
+            <input class="v2-input" type="email" autocomplete="email" inputmode="email" placeholder="이메일 주소" aria-label="맞춤 구독 이메일 주소" />
+            <button class="btn btn--primary v2-submit" type="submit" disabled>이 설정으로 구독하기</button>
+          </div>
+          <label class="v2-consent"><input type="checkbox" /> <span>브리핑 메일 수신에 동의합니다. 언제든 메일 하단 링크로 해지할 수 있습니다.</span></label>
+          <p class="v2-micro">테스트 모드 — 제출되지 않습니다</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div class="footer__brand">브리핑 시그널 랩</div>
+      <div>
+        <p class="footer__disc-title">면책 안내</p>
+        <p class="footer__disc">본 서비스의 모든 브리핑은 정보 제공과 관찰 노트를 목적으로 하며 투자 조언이 아닙니다. 특정 종목의 매수·매도를 권유하지 않습니다. 데이터의 실시간성과 정확성을 보장하지 않으며, 투자 판단과 그 결과에 대한 책임은 이용자 본인에게 있습니다.</p>
+      </div>
+      <p class="footer__disc">기사 전문을 복사하지 않으며 제목·링크·짧은 요약·자체 해석 중심으로 구성합니다.</p>
+      <div class="footer__meta">
+        <span>© 2026 Briefing Signal Lab. All rights reserved.</span>
+        <span><a href="../about.html">소개</a> · <a href="../privacy.html">개인정보처리방침</a> · <a href="mailto:paun.jeong@gmail.com">paun.jeong@gmail.com</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 분야 이름·CSV 주소는 현행 파일을 그대로 읽는다(배포 때 site.js 에 주간 CSV 주소가 주입된다). -->
+  <script src="../assets/content/tech.js"></script>
+  <script src="../assets/content/finance.js"></script>
+  <script src="../assets/content/market.js"></script>
+  <script src="../assets/content/site.js"></script>
+  <script src="../assets/v2/main.js"></script>
+</body>
+</html>
