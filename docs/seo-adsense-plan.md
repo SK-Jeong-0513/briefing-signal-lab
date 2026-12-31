@@ -130,7 +130,7 @@ public/weekly/<issue_key>/index.html  호 하나 = 분야별 섹션(헤드라이
 재빌드 트리거 — 발송 뒤에 빌드가 한 번 더 돌아야 그 주 호가 아카이브에 들어간다.
 `deploy-pages.yml` 은 지금 push 전용이다.
 - `weekly-send.yml` 완료 시 `workflow_run` 으로 `deploy-pages.yml` 을 발화한다. 딥다이브가
-  게이트에 물린 것과 같은 패턴이다. Apps Script 09:00 트리거가 실제 발송자이고
+  게이트에 물린 것과 같은 패턴이다. Apps Script 07:20 트리거가 실제 발송자이고
   weekly-send 는 1~2시간 뒤 no-op 백스톱이지만, 그 시점에는 원장이 이미 published 라
   빌드가 그 호를 집는다.
 - 메일러(Apps Script)는 건드리지 않는다. dispatch 메커니즘(`GH_DISPATCH_TOKEN`)이 있지만
@@ -138,7 +138,7 @@ public/weekly/<issue_key>/index.html  호 하나 = 분야별 섹션(헤드라이
 - 발송 시각 4곳 연동(weekly-send·weekly-release·sendWeekly 트리거·알림 3개)은 **손대지
   않는다.** 빌드는 발송 뒤에 붙을 뿐이다.
 
-유출 방지 — 채점(월 06:00)과 발송(월 09:00) 사이에 push 가 나면 빌드가 돌지만, published
+유출 방지 — 채점(월 06:17)과 발송(월 07:20) 사이에 push 가 나면 빌드가 돌지만, published
 필터가 미공개 호를 걸러낸다. 사이트 조인과 같은 규칙이라 새 위험이 아니다.
 
 게시 CSV 엣지 캐시 — 같은 URL 이 옛 스냅샷을 번갈아 준다(handoff 6번 실측). 빌드가 한
@@ -166,7 +166,7 @@ CSV 에서 날짜별로 만든다. `market-data.yml` 이 매일 데이터를 커
 커밋 시점의 순서, 그리고 엣지 캐시 때문에 **당일 페이지가 다음 날 빌드에서야 들어올 수
 있다.** 하루 지연은 허용한다(아카이브 목적이지 당일 배포가 아니다).
 
-서재 — `public/library/<id>.html`. 서재 탭 인라인 본문 또는 `.md` 파일을 빌드 시 HTML 로
+서재 — **BSL 2.0 이행 1단계로 옮겼다(2026-12-31 사용자 결정, `docs/bsl-2.0-plan.md` §9 D3).** 아래 서술은 설계 참고로만 남긴다. `public/library/<id>.html`. 서재 탭 인라인 본문 또는 `.md` 파일을 빌드 시 HTML 로
 바꾼다. 클라이언트는 CDN `marked@12.0.2` 로 렌더한다(`read.html`) — 빌드에서 같은 `marked`
 를 Node 로 쓰면 결과가 클라이언트와 같아진다(패키지 추가는 사전 고지 후). Python 에 최소
 변환기를 두는 대안은 리포트 2건(45KB·62KB)에 표·인용이 섞여 있어 권하지 않는다. `read.html?r=<id>` 는 그대로 두고 정적 페이지로 301 대신 링크만
@@ -232,3 +232,4 @@ CSV 에서 날짜별로 만든다. `market-data.yml` 이 매일 데이터를 커
 | 2026-09-14 | 로드맵 작성. Phase 0 기준선 미기록 |
 | 2026-09-14 | **Phase 1 완료 — 커밋 a690f77, 라이브 배포 확인.** `about.html`(본문 1,600자) · `privacy.html`(1,819자) · `robots.txt` · `sitemap.xml`(10 URL) 신규. 9개 HTML 푸터에 소개·개인정보처리방침 링크, `site.js` `UI.footer.about/privacy` 추가. `tests/test_footer_links.js` 신설 → JS 24/24 통과, `test_inject_weekly_release_csv.py` 통과, sitemap XML well-formed. 라이브: 4개 파일 HTTP 200, `about.html` 이 JS 없이 본문을 담고, 랜딩 푸터에 두 링크가 있으며 sitemap `<loc>` 10개. **남은 검증: Search Console URL 검사(Phase 0 등록 뒤).** 발견: `public/library.html.bak` 이 Pages 에 그대로 배포되고 있다(이번 범위 밖, 정리 대상) |
 | 2026-12-31 | **§6 열린 결정 1·2·3·5·6 확정(사용자, 추천대로).** 아카이브 KO 정적만 · 생성 페이지 미커밋 · weekly-send `workflow_run` 재빌드 · 금융 광고 카테고리 차단 · 광고는 아카이브 전용. 4(Phase 5 게이트 수치)는 Phase 0 기준선 기록 뒤 정한다 |
+| 2026-12-31 | Phase 4 서재 정적화를 BSL 2.0 이행 1단계로 합쳤다(사용자 결정, bsl-2.0-plan §9 D3) - Phase 4 는 일일 시황만 남는다. Phase 3 서술의 발송 시각을 현행으로 정정(Apps Script 09:00 → 07:20, 채점 06:00 → 06:17 · 발송 09:00 → 07:20, 2026-09-27 변경분) |
