@@ -36,6 +36,8 @@ assert.strictEqual(B.fmtVal(-2482, '억원'), '-2,482억원');
 assert.strictEqual(B.fmtVal(12345, '억원'), '+12,345억원');
 assert.strictEqual(B.fmtVal(112.63, 'ADR'), '112.6');
 assert.strictEqual(B.fmtVal(41, '종목'), '41종목');
+assert.strictEqual(B.fmtVal(1334.8, '원'), '1,334.8원');
+assert.strictEqual(B.ASSETS[0], 'usdkrw');
 assert(/health\(s\)/.test(fs.readFileSync('public/assets/v2/dashboard.js', 'utf8')), '시장 체력 카드가 «준비 중»으로 돌아가면 안 된다');
 assert.deepStrictEqual(B.fmtChg(1.234, '%'), { text: '▲ 1.23%', dir: 'up' }, '한국식: 상승은 up(빨강)');
 assert.deepStrictEqual(B.fmtChg(-22, 'bp'), { text: '▼ 22.0bp', dir: 'down' });

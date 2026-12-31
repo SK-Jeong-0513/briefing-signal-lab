@@ -64,7 +64,7 @@
   function render(j) {
     var s = j.series || {};
     ticker(s);
-    var rates = group(s, B.RATES), assets = group(s, B.ASSETS, "원/달러 환율은 수집을 추가한 뒤 넣습니다.");
+    var rates = group(s, B.RATES), assets = group(s, B.ASSETS);
     var f = B.flowSum(s, B.FLOW, 20), flow;
     if (!f) flow = card("외국인 순매수(유가증권)", "", '<p class="v2-mi__fail">수집 실패</p>');
     else flow = card("외국인 순매수(유가증권)", f.date,

@@ -178,7 +178,7 @@ var BSLV2 = (function () {
 
   /* ── 대시보드 «시장 개요»: 최근 값과 직전 값 대비. 금리(단위 % · %p)는 bp, 나머지는 %. ── */
   var TICKER = ["kospi_kr", "kosdaq_kr", "gspc", "ixic", "dji", "sox", "dxy", "wti", "gold", "btc"];
-  var RATES = ["dgs2", "dgs10", "kr10y", "krus10"], ASSETS = ["dxy", "wti", "gold", "btc"], FLOW = "frgn_net";
+  var RATES = ["dgs2", "dgs10", "kr10y", "krus10"], ASSETS = ["usdkrw", "dxy", "wti", "gold", "btc"], FLOW = "frgn_net";
   function numPts(s) {
     return (s.t || []).map(function (t, i) { return [t, s.v[i]]; }).filter(function (p) { return typeof p[1] === "number" && isFinite(p[1]); });
   }
@@ -213,6 +213,7 @@ var BSLV2 = (function () {
     if (unit === "%p") return (v > 0 ? "+" : "") + v.toFixed(2) + "%p";
     if (unit === "ADR") return v.toFixed(1);
     if (unit === "종목") return comma(Math.round(v), 0) + "종목";
+    if (unit === "원") return comma(v, 1) + "원";
     if (unit === "억원") return (v > 0 ? "+" : "") + comma(Math.round(v), 0) + "억원";
     var s = comma(v, Math.abs(v) >= 10000 ? 0 : 2);
     return unit === "$" ? "$" + s : s;
