@@ -59,6 +59,13 @@ BSL 2.0 대시보드(/v2/dashboard)에 첫 탭 «시장 개요»를 추가합니
 | 3 | 맞춤 구독 백엔드 — Apps Script 새 함수, 기존과 병행 |
 | 4 | 나머지 화면(시장·대시보드 «시장 개요»·캘린더) |
 
+**1단계 실행(2026-12-31, 사용자 결정 - 주소 /library/ · marked 12.0.2 동봉 · 재빌드는 기존 배포에 맡김 · 대시보드 둘째 탭은 4단계에서):**
+- 목록 `public/library/index.html`(v2 자료실과 같은 화면, 검색 허용 · GA · 테스트 띠 없음). 글 페이지 `library/<id>.html` · `library/pages.json` · sitemap 은 배포 때 `scripts/build_library_pages.js` 가 만든다(커밋 안 함, `.gitignore`). 실패해도 배포는 계속(`continue-on-error`).
+- 옛 `library.html` 은 meta refresh 로 `library/`, `read.html?r=` 은 pages.json 에 있는 글이면 정적 페이지로 넘긴다(없으면 그대로 그린다). 목록 링크도 pages.json 을 보고 고른다(`BSLV2.readHref`).
+- 시트 id 에 한글·공백이 있는 글 9건은 id 를 그대로 파일 이름으로 쓰고 주소만 인코딩한다(`/ \ : * ? " < > |` 가 든 id 는 건너뛰고 WARNING).
+- 빌더는 취소선을 `~~` 로만 그린다 - read.html(같은 marked)은 «6,000억~7,800억» 의 홑 `~…~` 를 취소선으로 그려 4개 글 13곳이 줄로 그어져 있었다. read.html 쪽은 고치지 않았다(정적 페이지로 넘어가므로).
+- 로컬 실측(시트 실데이터): .md 11 · 시트 21행 → 글 29/29, 목록 15줄 링크 전부 정적 페이지, Leopold 그림 4장 로드, JS 끈 본문 25,452자, 375px 넘침 0, 콘솔 오류 · 400 이상 응답 0. `tests/test_library_pages.js` 신설.
+
 **각 단계 전환 기준(전부 충족):** 375px·데스크톱 정상·콘솔 오류 0 · 오늘 회차 없음/출처 없음/CSV 실패를 테스트로 고정 · 옛 주소 리다이렉트·sitemap·canonical 갱신 · 구독 단계(2·3)는 운영자 주소로 구독→수신→해지 한 바퀴 · 전환 뒤 3회차(하루) 일일 발송 수·구독 수 이상 없음(전역 §18) · 되돌리기는 단계당 커밋 하나 `git revert`.
 
 ## 7. Firebase (사용자 문의, 2026-12-31 정리)

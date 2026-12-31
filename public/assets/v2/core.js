@@ -107,6 +107,11 @@ var BSLV2 = (function () {
     });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
   }
+  /* 글 링크: 배포 빌드가 만든 정적 페이지(library/pages.json 의 ids)가 있으면 그 주소, 없으면 read.html.
+   * 둘 다 /v2/ 와 /library/ 처럼 한 단계 아래 페이지에서 부른다. */
+  function readHref(id, pages) {
+    return pages && pages.indexOf(id) >= 0 ? "../library/" + encodeURIComponent(id) + ".html" : "../read.html?r=" + encodeURIComponent(id);
+  }
   function latestReports(files, sheet, n) {
     return mergeLibrary(files, sheet).filter(function (it) { return it.type !== "note"; }).slice(0, n);
   }
@@ -255,7 +260,7 @@ var BSLV2 = (function () {
   return { KSEC_DEFAULT: KSEC_DEFAULT, sectorRows: sectorRows, sortSectors: sortSectors, ksecState: ksecState,
     TICKER: TICKER, RATES: RATES, ASSETS: ASSETS, FLOW: FLOW, quote: quote, flowSum: flowSum, asOf: asOf, fmtVal: fmtVal, fmtChg: fmtChg,
     records: records, pickRound: pickRound, sourceOf: sourceOf, latestWeekly: latestWeekly, weekLabel: weekLabel, leadOf: leadOf,
-    plain: plain, mergeLibrary: mergeLibrary, libState: libState, libQuery: libQuery, libView: libView, facet: facet, SORTS: SORTS, latestReports: latestReports, sheetReports: sheetReports, alignSeries: alignSeries, valuesAt: valuesAt };
+    plain: plain, readHref: readHref, mergeLibrary: mergeLibrary, libState: libState, libQuery: libQuery, libView: libView, facet: facet, SORTS: SORTS, latestReports: latestReports, sheetReports: sheetReports, alignSeries: alignSeries, valuesAt: valuesAt };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = BSLV2;
@@ -276,6 +281,10 @@ else (function (B) {
       getText("../assets/data/library.json").then(function (t) { return JSON.parse(t).items; }).catch(fail("library.json")),
       getText(LIBRARY_SHEET_CSV).then(function (t) { return sheetRows(t); }).catch(fail("서재 시트"))
     ]);
+  };
+  /* 정적 글 목록 — 없거나 못 받으면 null(링크가 read.html 로 간다). 로컬·미리보기에는 원래 없다. */
+  B.fetchPages = function () {
+    return getText("../library/pages.json").then(function (t) { return JSON.parse(t).ids; }).catch(function () { return null; });
   };
   function sheetRows(t) { return B.sheetReports(B.records(t, ["id", "유형", "분류", "발행일", "제목", "요약", "태그"])); }
 

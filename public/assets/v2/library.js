@@ -1,10 +1,10 @@
-/* BSL 2.0 서재 자료실 (public/v2/library.html). 설계: docs/bsl-2.0-plan.md §4
+/* BSL 2.0 서재 자료실 (public/library/index.html · 미리보기 public/v2/library.html). 설계: docs/bsl-2.0-plan.md §4
  * 상태는 주소가 원본이다 — 새로고침·링크 공유·읽기 화면에서 «뒤로» 와도 같은 목록이 나온다. */
 (function () {
   "use strict";
   var B = BSLV2, esc = B.esc, $ = function (id) { return document.getElementById(id); };
   var TYPES = { report: "리포트", note: "노트" }, COLS = [["date", "발행일"], ["cat", "분류"], ["title", "제목"], ["type", "유형"]];
-  var form = $("lib-filter"), items = null, st = B.libState(location.search);
+  var form = $("lib-filter"), items = null, pages = null, st = B.libState(location.search);
 
   function options(name, all, list, label) {
     /* 주소로 들어온 값이 데이터에 없어도 고른 상태가 보이게 남긴다 */
@@ -15,7 +15,7 @@
   }
   function row(it) {
     return '<tr><td class="v2-td--date">' + esc(it.date || "—") + '</td><td class="v2-td--cat">' + esc(it.category || "—") + '</td>' +
-      '<td class="v2-td--title"><a href="../read.html?r=' + encodeURIComponent(it.id) + '">' + esc(it.title) + "</a>" +
+      '<td class="v2-td--title"><a href="' + esc(B.readHref(it.id, pages)) + '">' + esc(it.title) + "</a>" +
       (it.abstract ? '<p class="v2-lib__abs">' + esc(it.abstract) + "</p>" : "") +
       (it.tags.length ? '<div class="v2-lib__tags">' + it.tags.map(function (t) {
         return '<button type="button" class="v2-link" data-tag="' + esc(t) + '">#' + esc(t) + "</button>";
@@ -77,7 +77,9 @@
   measure();
   if (window.ResizeObserver) new ResizeObserver(measure).observe(form);
 
-  B.fetchLibrary().then(function (a) {
+  Promise.all([B.fetchLibrary(), B.fetchPages()]).then(function (r) {
+    var a = r[0];
+    pages = r[1];
     if (!a[0] && !a[1]) {
       $("lib-rows").innerHTML = '<tr><td colspan="4">' + B.state("서재를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.") + "</td></tr>";
       return;

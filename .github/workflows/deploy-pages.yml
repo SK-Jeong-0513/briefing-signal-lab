@@ -30,6 +30,11 @@ jobs:
           WEEKLY_RELEASE_ITEMS_CSV: ${{ secrets.WEEKLY_RELEASE_ITEMS_CSV }}
           WEEKLY_DEEPDIVE_CSV: ${{ secrets.WEEKLY_DEEPDIVE_CSV }}
         run: python3 scripts/inject_weekly_release_csv.py
+      # 서재 글 정적 페이지 + sitemap(BSL 2.0 이행 1단계). 배포 사본에만 쓰고 커밋하지 않는다.
+      # 실패해도 배포는 계속한다 — 목록·read.html 이 pages.json 이 없으면 예전 read.html 로 연다.
+      - name: Build library pages
+        continue-on-error: true
+        run: node scripts/build_library_pages.js public
       - name: Upload site (public/)
         uses: actions/upload-pages-artifact@v3
         with:

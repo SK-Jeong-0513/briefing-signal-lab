@@ -12,4 +12,8 @@ __pycache__/
 .env.*
 .handoff/
 .DS_Store
+# 배포 때 scripts/build_library_pages.js 가 만드는 서재 글 페이지(커밋하지 않는다, docs/seo-adsense-plan.md §6 결정 2)
+public/library/*.html
+!public/library/index.html
+public/library/pages.json
 Thumbs.db
