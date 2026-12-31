@@ -197,6 +197,12 @@ class PairTests(unittest.TestCase):
         tables = {by_key.get(k) for k, _label in pair["rightOptions"]}
         self.assertEqual(tables, {"802Y001"}, "우축 옵션이 한 통계표에서 오지 않는다: %s" % tables)
 
+    def test_traderstock_macro_keys_stay(self):
+        """TraderStock macro-check.js 가 이 키 이름으로 찾는다. 이름이 바뀌면 그쪽은 «건너뜀» 만 찍는다."""
+        by_key = {k: (table, items, unit) for k, table, items, _, unit in fd.ECOS_DAILY}
+        self.assertEqual(by_key.get("frgn_net_kq"), ("802Y001", ("0113000",), "억원"))
+        self.assertEqual(by_key.get("usdkrw"), ("731Y001", ("0000001",), "원"))
+
 
 class EcosTests(unittest.TestCase):
     """한국은행 ECOS. 여기 잠그는 것은 전부 조용히 틀리는 종류다."""
