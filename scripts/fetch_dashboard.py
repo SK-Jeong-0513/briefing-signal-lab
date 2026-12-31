@@ -10,7 +10,7 @@ dashboard.json의 coverage 필드를 화면 하단이 읽어 결손을 표시한
 조용한 폴백이 몇 주씩 안 보이는 사고를 2026-08-17 에 겪었다(주간 검수 엔진 404).
 """
 import json, os, sys, time, urllib.request, urllib.parse, urllib.error
-import csv, io, datetime
+import csv, io, datetime, hashlib
 import xml.etree.ElementTree as ET
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BriefingSignalLab/1.0"
@@ -569,6 +569,9 @@ def fsc_kospi_rows(key, days=BREADTH_DAYS, today=None):
             try:
                 body = get(base + "&pageNo=%d" % page)["response"]["body"]
                 break
+            except urllib.error.HTTPError as e:   # 403 사유는 본문에만 있다(2026-12-31 Actions 403)
+                last = "HTTP %d %s" % (e.code, e.read()[:300].decode("utf-8", "replace").replace("\n", " "))
+                time.sleep(2 * (attempt + 1))
             except Exception as e:
                 last = e
                 time.sleep(2 * (attempt + 1))
@@ -652,6 +655,8 @@ def kospi_breadth_fetch():
     if not key:
         print("[시장체력] DATA_GO_KR_KEY 시크릿 없음 - 건너뜀")
         return {}
+    # 키 지문(SHA-256 앞 8자) — 로컬에서 성공한 키와 같은 키인지 대조용. 키는 복원되지 않는다.
+    print("[시장체력] key sha256[:8]=%s" % hashlib.sha256(key.encode()).hexdigest()[:8])
     try:
         out = kospi_breadth(fsc_kospi_rows(key))
     except Exception as e:
