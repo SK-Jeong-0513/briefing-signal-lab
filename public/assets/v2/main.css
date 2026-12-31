@@ -184,8 +184,18 @@ a.v2-card__src:hover { color: var(--primary-hover); }
 .v2-mcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-md); }
 .v2-mcard { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-md); }
 .v2-mcard--wide { grid-column: 1 / -1; }
-.v2-mcard--soon { background: var(--canvas); border-style: dashed; }
-.v2-mcard--soon .v2-state { padding-block: var(--s-sm) 0; }
+/* 코스피 업종 표 — 21줄 고정 목록이라 필터 · 페이지 없이 정렬만(전역 §14 예외: 행이 적고 고정) */
+.v2-ksec__wrap { margin-top: var(--s-sm); }
+.v2-ksec { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.v2-ksec th, .v2-ksec td { padding: var(--s-xs) var(--s-sm); border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.v2-ksec th:first-child { text-align: left; font-weight: 600; }
+.v2-ksec thead th { color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+.v2-ksec thead th button { border: 0; background: none; font: inherit; color: var(--text); padding: 0; cursor: pointer; white-space: nowrap; }
+.v2-ksec tbody tr:last-child th, .v2-ksec tbody tr:last-child td { border-bottom: 0; }
+.v2-ksec__pos b { display: inline-block; min-width: 3ch; font-weight: 400; }
+.v2-ksec__bar { position: relative; display: inline-block; vertical-align: middle; margin-right: var(--s-sm); width: 80px; height: 6px; border-radius: var(--r-sm); background: var(--canvas); border: 1px solid var(--border); }
+.v2-ksec__bar i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--primary); }
+.v2-ksec__reset { margin: var(--s-xs) 0 0; font-size: 0.8125rem; }
 .v2-mcard__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-sm); }
 .v2-mcard__title { font-size: 1rem; font-weight: 650; line-height: 1.35; }
 .v2-mcard__asof, .v2-mi__d, .v2-mcard__note { color: var(--muted); font-size: 0.75rem; }
@@ -204,6 +214,9 @@ a.v2-card__src:hover { color: var(--primary-hover); }
 
 @media (max-width: 639px) {
   .v2-mcards { grid-template-columns: 1fr; }
+  .v2-ksec__close { display: none; }
+  .v2-ksec th, .v2-ksec td { padding-inline: var(--s-xs); }
+  .v2-ksec__bar { width: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .v2-ticker { overflow-x: auto; }

@@ -559,6 +559,21 @@ def _num(s):
         return 0.0
 
 
+def _fsc_body(url, keyq, page):
+    """공공데이터포털 금융위원회 API 한 페이지의 body. 3번 실패하면 예외(키는 가린다)."""
+    last = None
+    for attempt in range(3):
+        try:
+            return get(url)["response"]["body"]
+        except urllib.error.HTTPError as e:   # 403 사유는 본문에만 있다(2026-12-31 Actions 403)
+            last = "HTTP %d %s" % (e.code, e.read()[:300].decode("utf-8", "replace").replace("\n", " "))
+            time.sleep(2 * (attempt + 1))
+        except Exception as e:
+            last = e
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError("page %d 실패: %s" % (page, str(last).replace(keyq, "***")[:160]))
+
+
 def fsc_kospi_rows(key, days=BREADTH_DAYS, today=None):
     """[(basDt, isin, fltRt, hipr, lopr)] — 코스피 보통주. 빠진 페이지가 있으면 예외."""
     today = today or datetime.date.today()
@@ -566,21 +581,9 @@ def fsc_kospi_rows(key, days=BREADTH_DAYS, today=None):
     base = (FSC_STOCK + "?serviceKey=" + keyq + "&resultType=json&mrktCls=KOSPI&numOfRows=%d" % BREADTH_PAGE +
             "&beginBasDt=" + (today - datetime.timedelta(days=days)).strftime("%Y%m%d") +
             "&endBasDt=" + (today + datetime.timedelta(days=1)).strftime("%Y%m%d"))
-    rows, total, page, got, last = [], None, 1, 0, None
+    rows, total, page, got = [], None, 1, 0
     while total is None or got < total:
-        body = None
-        for attempt in range(3):
-            try:
-                body = get(base + "&pageNo=%d" % page)["response"]["body"]
-                break
-            except urllib.error.HTTPError as e:   # 403 사유는 본문에만 있다(2026-12-31 Actions 403)
-                last = "HTTP %d %s" % (e.code, e.read()[:300].decode("utf-8", "replace").replace("\n", " "))
-                time.sleep(2 * (attempt + 1))
-            except Exception as e:
-                last = e
-                time.sleep(2 * (attempt + 1))
-        if body is None:
-            raise RuntimeError("page %d 실패: %s" % (page, str(last).replace(keyq, "***")[:160]))
+        body = _fsc_body(base + "&pageNo=%d" % page, keyq, page)
         total = int(body.get("totalCount") or 0)
         it = (body.get("items") or {}).get("item") or []
         if isinstance(it, dict):
@@ -672,6 +675,101 @@ def kospi_breadth_fetch():
     return out
 
 
+# ── 코스피 업종 지수 — 금융위원회 지수시세정보 ───────────────────────────────
+# 공공데이터포털 15094807(공공누리 제1유형 - 출처 표시). 키는 DATA_GO_KR_KEY, 활용신청은 따로다.
+# 실측(2026-12-31): 하루 172개 지수(KRX · KOSPI · KOSDAQ 시리즈 · 테마)가 한꺼번에 온다 - idxCsf 와
+#   아래 이름(화이트리스트)으로 거른다. 갱신은 기준일 다음 영업일 13시 이후(시장 체력과 같다).
+# ⚠️ 겹치지 않는 업종만 넣는다. «제조»(491종목)는 제조 11개 업종의 합이고 «금융»(111종목)은
+#    «보험»·«증권»을 포함한다(2026-12-29 구성 종목 수 실측) - 같이 넣으면 같은 종목이 두 줄에 잡힌다.
+# ⚠️ 페이지 하나라도 빠지면 전체를 버린다(직전 값 보존). 최신 거래일 값이 없는 업종은 뺀다.
+FSC_INDEX = "https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMarketIndex_V3"
+KSEC_CLASS = "KOSPI시리즈"
+KOSPI_SECTORS = ("전기전자", "화학", "금속", "기계·장비", "운송장비·부품", "제약", "의료·정밀기기",
+                 "음식료·담배", "섬유·의류", "종이·목재", "비금속",
+                 "금융", "유통", "건설", "운송·창고", "통신", "전기·가스", "IT 서비스", "일반서비스",
+                 "오락·문화", "부동산")
+KSEC_DAYS = 380     # 달력일. 52주(250거래일) 종가 범위
+KSEC_W52 = 250
+KSEC_KEEP = 60
+
+
+def fsc_index_rows(key, days=KSEC_DAYS, today=None):
+    """[(basDt, idxNm, clpr, fltRt)] — 코스피 업종(KOSPI_SECTORS)만. 빠진 페이지가 있으면 예외."""
+    today = today or datetime.date.today()
+    keyq = key if "%" in key else urllib.parse.quote(key, safe="")
+    base = (FSC_INDEX + "?serviceKey=" + keyq + "&resultType=json&numOfRows=%d" % BREADTH_PAGE +
+            "&beginBasDt=" + (today - datetime.timedelta(days=days)).strftime("%Y%m%d") +
+            "&endBasDt=" + (today + datetime.timedelta(days=1)).strftime("%Y%m%d"))
+    want = set(KOSPI_SECTORS)
+    rows, total, page, got = [], None, 1, 0
+    while total is None or got < total:
+        body = _fsc_body(base + "&pageNo=%d" % page, keyq, page)
+        total = int(body.get("totalCount") or 0)
+        it = (body.get("items") or {}).get("item") or []
+        if isinstance(it, dict):
+            it = [it]
+        if not it:
+            break
+        got += len(it)
+        for x in it:
+            if x.get("idxCsf") == KSEC_CLASS and x.get("idxNm") in want:
+                rows.append((x["basDt"], x["idxNm"], _num(x.get("clpr")), _num(x.get("fltRt"))))
+        page += 1
+        if page > 30:
+            raise RuntimeError("페이지 30 초과 - 응답 이상")
+    if total == 0 or got != total:
+        raise RuntimeError("받은 줄 %d / 전체 %s - 일부만 받으면 버린다" % (got, total))
+    print("[코스피업종] %d페이지 %d줄 중 업종 %d줄" % (page - 1, got, len(rows)))
+    return rows
+
+
+def kospi_sectors(rows, w52=KSEC_W52, keep=KSEC_KEEP):
+    """rows → {"asOf", "items"} 또는 None. 업종마다 종가 시계열(마지막 keep개) · 당일 등락률(API fltRt) ·
+    최근 w52거래일(당일 포함) 종가 최고/최저(hi · lo)와 그 창의 실제 거래일 수(w).
+    최신 거래일에 값이 없는 업종은 뺀다 - 낡은 값이 오늘 값처럼 보이지 않게. 종가 0 은 값이 없는 것."""
+    by = {}
+    for d, nm, c, f in rows:
+        if c > 0:
+            by.setdefault(nm, {})[d] = (c, f)
+    if not by:
+        return None
+    last = max(d for px in by.values() for d in px)
+    items = []
+    for nm in KOSPI_SECTORS:
+        px = by.get(nm)
+        if not px or last not in px:
+            continue
+        ds = sorted(px)
+        closes = [px[d][0] for d in ds]
+        win = closes[-w52:]
+        items.append({"name": nm, "close": closes[-1], "flt": px[last][1], "hi": max(win), "lo": min(win), "w": len(win),
+                      "t": [_ecos_ts(d) for d in ds[-keep:]], "v": closes[-keep:]})
+    if not items:
+        return None
+    return {"asOf": "%s-%s-%s" % (last[:4], last[4:6], last[6:]), "items": items}
+
+
+def kospi_sectors_fetch():
+    key = os.environ.get("DATA_GO_KR_KEY", "").strip()
+    if not key:
+        print("[코스피업종] DATA_GO_KR_KEY 시크릿 없음 - 건너뜀")
+        return None
+    try:
+        out = kospi_sectors(fsc_index_rows(key))
+    except Exception as e:
+        print("[WARN] 코스피업종 실패: %s" % e)
+        return None
+    if not out:
+        print("[WARN] 코스피업종 0건 - 응답은 왔는데 업종 이름이 하나도 안 맞는다(지수명 변경 의심)")
+        return None
+    names = {i["name"] for i in out["items"]}
+    lost = [n for n in KOSPI_SECTORS if n not in names]
+    if lost:
+        print("[WARN] 코스피업종 빠짐(최신일 %s): %s" % (out["asOf"], ", ".join(lost)))
+    print("코스피업종: %d/%d 업종, 기준 %s" % (len(out["items"]), len(KOSPI_SECTORS), out["asOf"]))
+    return out
+
+
 def _prev_series(key):
     """직전 dashboard.json에서 series[key] 반환(수집 실패 시 보존용)."""
     return (_prev_all() or {}).get(key)
@@ -684,6 +782,15 @@ def _prev_all():
             return json.load(f).get("series", {})
     except Exception:
         return {}
+
+
+def _prev_top(key):
+    """직전 dashboard.json의 최상위 key(수집 실패 시 보존용)."""
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            return json.load(f).get(key)
+    except Exception:
+        return None
 
 
 def _get_text(url):
@@ -979,6 +1086,10 @@ def main():
 
     breadth = kospi_breadth_fetch()   # 실패하면 {} - 아래 보존 로직이 직전 값을 살린다
     series.update(breadth)
+    ksec_new = kospi_sectors_fetch()  # 실패하면 None - 직전 값을 그대로 싣는다
+    krsectors = ksec_new or _prev_top("krsectors")
+    if not ksec_new and krsectors:
+        print("[보존] 코스피업종 이번 수집 없음 → 직전 데이터 유지(기준 %s)" % krsectors.get("asOf"))
 
     # 이번 수집에서 빠진 시리즈는 직전 dashboard.json에서 보존(일시 실패로 페어가 사라지는 것 방지)
     for k, s in _prev_all().items():
@@ -1006,10 +1117,11 @@ def main():
     coverage = {"pairs": len(pairs), "pairsExpected": len(PAIRS) + 1,
                 "sectors": len(sectors), "sectorsExpected": len(SECTORS),
                 "krmacro": len(krmacro), "krmacroExpected": len(KR_MACRO),
-                "breadth": len(breadth), "breadthExpected": len(BREADTH_KEYS)}   # 이번에 새로 받은 것만 센다
+                "breadth": len(breadth), "breadthExpected": len(BREADTH_KEYS),   # 이번에 새로 받은 것만 센다
+                "krsectors": len(ksec_new["items"]) if ksec_new else 0, "krsectorsExpected": len(KOSPI_SECTORS)}
     out = {
         "updated": time.strftime("%Y-%m-%d"),
-        "note": "공개 출처 실데이터(Yahoo Finance · 미 재무부 · FRED · 한국은행 ECOS · 금융위원회 주식시세정보). 정보 제공이며 투자 조언 아님.",
+        "note": "공개 출처 실데이터(Yahoo Finance · 미 재무부 · FRED · 한국은행 ECOS · 금융위원회 주식시세정보 · 지수시세정보). 정보 제공이며 투자 조언 아님.",
         "series": series,
         "pairs": pairs,
         "valuechain": valuechain,
@@ -1017,6 +1129,8 @@ def main():
         "krmacro": krmacro,
         "coverage": coverage,
     }
+    if krsectors:
+        out["krsectors"] = krsectors
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

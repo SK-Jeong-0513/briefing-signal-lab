@@ -218,6 +218,32 @@ var BSLV2 = (function () {
     var s = comma(v, Math.abs(v) >= 10000 ? 0 : 2);
     return unit === "$" ? "$" + s : s;
   }
+  /* ── 코스피 업종(dashboard.json krsectors): 당일 · 20거래일 · 52주 위치. 계산 못 하는 값은 null(0 으로 채우지 않는다). ── */
+  var KSEC_SORTS = { flt: 1, chg20: 1, pos: 1, name: 1 }, KSEC_DEFAULT = { sort: "flt", dir: "desc" };
+  function sectorRows(ks) {
+    return ((ks && ks.items) || []).map(function (it) {
+      var v = it.v || [];
+      return { name: it.name, close: it.close, flt: typeof it.flt === "number" ? it.flt : null,
+        chg20: v.length >= 21 && v[v.length - 21] ? (v[v.length - 1] / v[v.length - 21] - 1) * 100 : null,
+        pos: it.hi > it.lo ? (it.close - it.lo) / (it.hi - it.lo) * 100 : null, w: it.w, spark: v };
+    });
+  }
+  /* 안정 정렬, null 은 방향과 무관하게 뒤로. 정렬 키는 KSEC_SORTS 만(주소로 들어온 임의 값 차단). */
+  function sortSectors(rows, sort, dir) {
+    if (!KSEC_SORTS[sort]) { sort = KSEC_DEFAULT.sort; dir = KSEC_DEFAULT.dir; }
+    var m = dir === "asc" ? 1 : -1;
+    return rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
+      var x = a[0][sort], y = b[0][sort];
+      if (x === null || y === null) return x === y ? a[1] - b[1] : x === null ? 1 : -1;
+      var c = sort === "name" ? x.localeCompare(y, "ko") : x - y;
+      return c ? c * m : a[1] - b[1];
+    }).map(function (p) { return p[0]; });
+  }
+  function ksecState(search) {
+    var p = new URLSearchParams(search || ""), s = p.get("ks"), d = p.get("kd");
+    return KSEC_SORTS[s] ? { sort: s, dir: d === "asc" ? "asc" : "desc" } : { sort: KSEC_DEFAULT.sort, dir: KSEC_DEFAULT.dir };
+  }
+
   /* 한국식: 오르면 up(빨강 ▲), 내리면 down(파랑 ▼). */
   function fmtChg(chg, unit) {
     if (chg === null || !isFinite(chg)) return { text: "—", dir: "flat" };
@@ -226,7 +252,8 @@ var BSLV2 = (function () {
     return { text: (r > 0 ? "▲ " : "▼ ") + Math.abs(r).toFixed(dec) + (unit === "bp" ? "bp" : "%"), dir: r > 0 ? "up" : "down" };
   }
 
-  return { TICKER: TICKER, RATES: RATES, ASSETS: ASSETS, FLOW: FLOW, quote: quote, flowSum: flowSum, asOf: asOf, fmtVal: fmtVal, fmtChg: fmtChg,
+  return { KSEC_DEFAULT: KSEC_DEFAULT, sectorRows: sectorRows, sortSectors: sortSectors, ksecState: ksecState,
+    TICKER: TICKER, RATES: RATES, ASSETS: ASSETS, FLOW: FLOW, quote: quote, flowSum: flowSum, asOf: asOf, fmtVal: fmtVal, fmtChg: fmtChg,
     records: records, pickRound: pickRound, sourceOf: sourceOf, latestWeekly: latestWeekly, weekLabel: weekLabel, leadOf: leadOf,
     plain: plain, mergeLibrary: mergeLibrary, libState: libState, libQuery: libQuery, libView: libView, facet: facet, SORTS: SORTS, latestReports: latestReports, sheetReports: sheetReports, alignSeries: alignSeries, valuesAt: valuesAt };
 })();
