@@ -30,6 +30,12 @@ class ListTests(unittest.TestCase):
         self.assertEqual(len(set(fd.KOSPI_SECTORS)), 21)
 
 
+class ScoreTests(unittest.TestCase):
+    def test_score_line_reports_sectors(self):
+        src = (ROOT / "scripts" / "fetch_dashboard.py").read_text(encoding="utf-8")
+        self.assertIn("코스피업종 %d/%d", src, "업종만 실패해도 커밋 제목에 드러나야 한다")
+
+
 class SectorTests(unittest.TestCase):
     def test_close_flt_and_52w_window(self):
         ds = days(6)

@@ -1152,9 +1152,10 @@ def main():
     missing = [p["id"] for p in PAIRS if p["id"] not in live]
     if missing:
         print("[WARN] 누락 페어: %s" % ", ".join(missing))
-    print("SCORE 페어 %d/%d · 섹터 %d/%d · 한국매크로 %d/%d · 시장체력 %d/%d"
+    print("SCORE 페어 %d/%d · 섹터 %d/%d · 한국매크로 %d/%d · 시장체력 %d/%d · 코스피업종 %d/%d"
           % (coverage["pairs"], coverage["pairsExpected"], coverage["sectors"], coverage["sectorsExpected"],
-             coverage["krmacro"], coverage["krmacroExpected"], coverage["breadth"], coverage["breadthExpected"]))
+             coverage["krmacro"], coverage["krmacroExpected"], coverage["breadth"], coverage["breadthExpected"],
+             coverage["krsectors"], coverage["krsectorsExpected"]))
 
 
 def run(argv=None):
