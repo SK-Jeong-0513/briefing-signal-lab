@@ -108,3 +108,55 @@ a.v2-card__src:hover { color: var(--primary-hover); }
   .v2-dot--ring { animation: none; opacity: 0; }
   .js .v2 .reveal, .v2 .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* ── 서재 자료실 (library.html) ── */
+.v2 .nav__link[aria-current] { color: var(--primary); font-weight: 600; }
+.v2-lib__sub { color: var(--muted); margin: var(--s-sm) 0 0; max-width: 62ch; }
+.v2-warn { color: var(--warning); font-size: 0.875rem; font-weight: 600; margin: var(--s-md) 0 0; }
+.v2-link { border: 0; background: none; padding: 0; font: inherit; color: var(--primary); cursor: pointer; }
+.v2-link:hover { color: var(--primary-hover); text-decoration: underline; }
+
+.v2-filter { position: sticky; top: var(--v2-hdr, 64px); z-index: 3; display: flex; align-items: flex-end; gap: var(--s-sm); background: var(--canvas); padding-block: var(--s-md) var(--s-sm); margin-top: var(--s-md); }
+.v2-field { flex: 1 1 0; min-width: 0; display: block; }
+.v2-field--q { flex-grow: 2; }
+.v2-field > span { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: var(--s-xs); }
+.v2-field .v2-input { width: 100%; }
+.v2-lib__count { display: flex; flex-wrap: wrap; gap: var(--s-xs) var(--s-md); font-size: 0.875rem; color: var(--muted); margin: 0 0 var(--s-sm); }
+
+.v2-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.v2-table th { position: sticky; top: calc(var(--v2-hdr, 64px) + var(--v2-filter, 98px)); z-index: 2; background: var(--surface); text-align: left; border-bottom: 1px solid var(--border); padding: 0; }
+.v2-table th:first-child { border-top-left-radius: var(--r-md); }
+.v2-table th:last-child { border-top-right-radius: var(--r-md); }
+.v2-table th button { border: 0; background: none; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--text); padding: 10px var(--s-md); cursor: pointer; white-space: nowrap; }
+.v2-th--title { width: 100%; }   /* 0건이어도 열 폭이 그대로 */
+.v2-sort { color: var(--muted); font-weight: 400; opacity: .35; }
+.v2-sort.is-on { color: var(--primary); font-weight: 700; opacity: 1; }
+.v2-table td { padding: var(--s-md); vertical-align: top; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+.v2-table tbody tr:last-child td { border-bottom: 0; }
+.v2-td--date, .v2-td--cat, .v2-td--type { color: var(--muted); white-space: nowrap; }
+.v2-td--title > a { font-size: 1rem; font-weight: 650; line-height: 1.35; color: var(--text); }
+.v2-td--title > a:hover { color: var(--primary); }
+.v2-lib__abs { color: var(--muted); margin: var(--s-xs) 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.v2-lib__tags { display: flex; flex-wrap: wrap; gap: var(--s-xs) var(--s-sm); margin-top: var(--s-sm); font-size: 0.8125rem; }
+
+.v2-pager { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--s-xs); margin-top: var(--s-lg); }
+.v2-pager[hidden] { display: none; }
+.v2-pager button { min-width: 40px; padding: var(--s-sm); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.v2-pager button[aria-current] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.v2-pager button:disabled { opacity: .55; cursor: default; }
+
+/* 좁은 화면: 한 줄 = 카드 한 장. 필터가 두 줄이라 고정하면 화면 1/3 을 덮는다 → 정렬 막대만 고정 */
+@media (max-width: 639px) {
+  .v2-filter { position: static; flex-wrap: wrap; }
+  .v2-field--q { flex: 1 1 100%; }
+  .v2-table, .v2-table tbody { display: block; }
+  .v2-table thead { display: block; position: sticky; top: var(--v2-hdr, 85px); z-index: 2; background: var(--surface); border-bottom: 1px solid var(--border); border-radius: var(--r-md) var(--r-md) 0 0; }
+  .v2-table thead tr { display: flex; justify-content: space-between; }
+  .v2-table th { position: static; width: auto; border-bottom: 0; }
+  .v2-table th button { padding-inline: var(--s-sm); }
+  .v2-table tbody tr { display: flex; flex-wrap: wrap; gap: var(--s-xs) var(--s-sm); padding: var(--s-md); border-bottom: 1px solid var(--border); }
+  .v2-table tbody tr:last-child { border-bottom: 0; }
+  .v2-table td { display: block; padding: 0; border-bottom: 0; }
+  .v2-td--title { order: 1; flex: 1 1 100%; min-width: 0; }
+}
+@media print { .v2-filter, .v2-table th, .v2-table thead { position: static; } }

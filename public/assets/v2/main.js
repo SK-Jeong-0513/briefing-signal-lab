@@ -1,169 +1,12 @@
 /* BSL 2.0 메인 (public/v2/index.html). 설계: docs/bsl-2.0-plan.md §2
- * 위쪽 = 데이터 고르기(순수 함수, tests/test_v2_main.js 가 잠근다) · 아래쪽 = 화면.
  * 현행 script.js 는 쓰지 않는다 — 방문 비콘·실제 구독 전송이 함께 켜지기 때문이다. */
-var BSLV2 = (function () {
-  "use strict";
-  var DAY = 86400000;
-  var CATS = ["기술", "금융", "경제"];
-  var PERIODS = { "장전": { rank: 1, time: "07:00" }, "장중": { rank: 2, time: "13:00" }, "마감": { rank: 3, time: "19:00" } };
-
-  function parseCsv(text) {
-    var rows = [], row = [], cur = "", inQ = false;
-    for (var i = 0; i < text.length; i++) {
-      var c = text[i];
-      if (inQ) {
-        if (c !== '"') cur += c;
-        else if (text[i + 1] === '"') { cur += '"'; i++; }
-        else inQ = false;
-      } else if (c === '"') inQ = true;
-      else if (c === ",") { row.push(cur); cur = ""; }
-      else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
-      else if (c !== "\r") cur += c;
-    }
-    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
-    return rows;
-  }
-  /* 헤더 이름 그대로의 객체 배열. 필요한 열이 없으면(오류 HTML·헤더 변경) 빈 목록이 아니라 실패로 던진다. */
-  function records(text, required) {
-    var rows = parseCsv(text.replace(/^\uFEFF/, ""));
-    var head = (rows.shift() || []).map(function (h) { return h.trim(); });
-    required.forEach(function (k) { if (head.indexOf(k) < 0) throw new Error("CSV 열 없음: " + k); });
-    return rows.map(function (r) {
-      var o = {};
-      head.forEach(function (h, i) { o[h] = (r[i] || "").trim(); });
-      return o;
-    });
-  }
-
-  function kstDate(ms) { return new Date(ms + 9 * 3600000).toISOString().slice(0, 10); }
-
-  /* 가장 최근 회차에서 분야별 1장. 그 회차에 없는 분야는 item=null(다른 회차로 몰래 채우지 않는다). */
-  function pickRound(rows, nowMs) {
-    var today = kstDate(nowMs), best = null;
-    var list = rows.map(function (o) {
-      var m = /^\s*\[([^\]]+)\]\s*/.exec(o["제목"] || ""), name = m ? m[1].trim() : "";
-      var p = PERIODS[name];
-      return { date: o["날짜"], cat: o["분류"], period: p ? name : "", rank: p ? p.rank : 0,
-        title: p ? o["제목"].slice(m[0].length) : o["제목"], line: o["한줄"] || "", url: o["출처URL"] || "" };
-    }).filter(function (o) {
-      return /^\d{4}-\d{2}-\d{2}$/.test(o.date) && o.date <= today && o.title && CATS.indexOf(o.cat) >= 0;
-    });
-    list.forEach(function (o) {
-      if (!best || o.date > best.date || (o.date === best.date && o.rank > best.rank)) best = o;
-    });
-    if (!best) return null;
-    var heading = best.date === today ? "오늘의 시황"
-      : best.date === kstDate(nowMs - DAY) ? "어제 " + (best.period ? best.period + " " : "") + "시황"
-      : "최근 시황";
-    return {
-      heading: heading,
-      round: best.date.slice(5) + (best.period ? " " + PERIODS[best.period].time + " " + best.period : "") + " 회차",
-      cards: CATS.map(function (cat) {
-        return { cat: cat, item: list.filter(function (o) { return o.cat === cat && o.date === best.date && o.rank === best.rank; })[0] || null };
-      })
-    };
-  }
-
-  function sourceOf(url) {
-    if (!/^https?:\/\//i.test(url || "")) return null;
-    try { var u = new URL(url); return { href: u.href, host: u.hostname.replace(/^www\./, "") }; } catch (e) { return null; }
-  }
-
-  /* 최신 published 호의 가장 높은 revision. */
-  function latestWeekly(rows) {
-    var pub = rows.filter(function (o) { return o["상태"].toLowerCase() === "published" && /^\d{4}-W\d{2}$/.test(o["issue_key"]) && o["제목ko"]; });
-    if (!pub.length) return null;
-    var issue = pub.reduce(function (a, o) { return o["issue_key"] > a ? o["issue_key"] : a; }, "");
-    pub = pub.filter(function (o) { return o["issue_key"] === issue; });
-    var rev = Math.max.apply(null, pub.map(function (o) { return parseInt(o["revision"], 10) || 1; }));
-    var items = pub.filter(function (o) { return (parseInt(o["revision"], 10) || 1) === rev; }).map(function (o) {
-      return { domain: o["분야"], head: o["유형"].toLowerCase() === "headliner", title: o["제목ko"], line: o["한줄ko"], url: o["출처URL"] || "" };
-    });
-    return { issue: issue, label: weekLabel(issue), items: items };
-  }
-  /* "2026-W53" → "2026년 53주 (12월 28일)" — 괄호는 그 ISO 주의 월요일 */
-  function weekLabel(key) {
-    var y = +key.slice(0, 4), w = +key.slice(6);
-    var jan4 = Date.UTC(y, 0, 4), dow = new Date(jan4).getUTCDay() || 7;
-    var mon = new Date(jan4 + (1 - dow + (w - 1) * 7) * DAY);
-    return y + "년 " + w + "주 (" + (mon.getUTCMonth() + 1) + "월 " + mon.getUTCDate() + "일)";
-  }
-  /* 분야마다 대표 1건: 헤드라이너 우선, 없으면 첫 신호. */
-  function leadOf(weekly, domain) {
-    var its = weekly.items.filter(function (i) { return i.domain === domain; });
-    return its.filter(function (i) { return i.head; })[0] || its[0] || null;
-  }
-
-  function plain(s) {
-    return String(s || "").replace(/^\s*#+\s*/, "").replace(/\*\*|`/g, "").replace(/\\([\\~*_\-.()\[\]])/g, "$1").trim();
-  }
-  /* library.json + 서재 시트, 같은 id 는 시트 우선(현행 fetchLibraryItems 와 같은 규칙) → 최신 리포트 n건. */
-  function latestReports(files, sheet, n) {
-    var by = {};
-    files.concat(sheet).forEach(function (it) { if (it.id && it.title) by[it.id] = it; });
-    return Object.keys(by).map(function (k) { return by[k]; })
-      .filter(function (it) { return it.type !== "note"; })
-      .sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); }).slice(0, n);
-  }
-  function sheetReports(rows) {
-    return rows.map(function (o) {
-      return { id: o["id"], title: o["제목"], type: o["유형"].toLowerCase() === "note" ? "note" : "report", category: o["분류"], date: o["발행일"], abstract: o["요약"] };
-    });
-  }
-
-  /* 첫 시리즈의 최근 n거래일 구간에 나머지를 날짜로 맞춘다(한국·미국 휴장일이 달라 순번으로 겹치면 날짜가 어긋난다). */
-  function alignSeries(series, keys, n) {
-    var pts = keys.map(function (k) {
-      var s = series[k];
-      return { name: s.name, pts: s.t.map(function (t, i) { return [t, s.v[i]]; }).filter(function (p) { return typeof p[1] === "number"; }) };
-    });
-    pts[0].pts = pts[0].pts.slice(-n);
-    var t0 = pts[0].pts[0][0], t1 = t0;
-    pts.forEach(function (s) {
-      s.pts = s.pts.filter(function (p) { return p[0] >= t0; });
-      t1 = Math.max(t1, s.pts[s.pts.length - 1][0]);
-    });
-    return { t0: t0, t1: t1, lines: pts };
-  }
-  /* 시각 t 에 가장 가까운 첫 시리즈 거래일과, 그날까지의 나머지 최근 값. */
-  function valuesAt(al, t) {
-    var base = al.lines[0].pts, j = 0;
-    base.forEach(function (p, i) { if (Math.abs(p[0] - t) < Math.abs(base[j][0] - t)) j = i; });
-    var tj = base[j][0];
-    return { t: tj, date: new Date(tj * 1000).toISOString().slice(0, 10), vals: al.lines.map(function (s) {
-      var v = null;
-      s.pts.forEach(function (p) { if (p[0] <= tj) v = p[1]; });
-      return { name: s.name, v: v };
-    }) };
-  }
-
-  return { records: records, pickRound: pickRound, sourceOf: sourceOf, latestWeekly: latestWeekly, weekLabel: weekLabel, leadOf: leadOf,
-    plain: plain, latestReports: latestReports, sheetReports: sheetReports, alignSeries: alignSeries, valuesAt: valuesAt };
-})();
-
-if (typeof module !== "undefined" && module.exports) module.exports = BSLV2;
-else (function () {
+(function () {
   "use strict";
   var B = BSLV2, $ = function (id) { return document.getElementById(id); };
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.documentElement.classList.add("js");
 
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function getText(url) {
-    if (!url) return Promise.reject(new Error("주소 미설정"));
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
-  }
-  function fail(what) { return function (e) { console.error("[v2] " + what + " 실패:", e); return null; }; }
-  function state(msg) { return '<p class="v2-state">' + esc(msg) + "</p>"; }
-
-  /* ── 헤더 ── */
-  var hdr = $("hdr");
-  function measure() { document.documentElement.style.setProperty("--v2-hdr", hdr.offsetHeight + "px"); }
-  measure();
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(hdr);
-  function stuck() { hdr.classList.toggle("is-stuck", scrollY > 0); }
-  addEventListener("scroll", stuck, { passive: true });
-  stuck();
+  var esc = B.esc, getText = B.getText, fail = B.fail, state = B.state;
 
   /* ── 구독 버튼 → 오늘의 시황 구독 칸 (개발 중에는 어떤 폼도 전송하지 않는다) ── */
   document.querySelectorAll("[data-subscribe]").forEach(function (a) {
@@ -293,14 +136,10 @@ else (function () {
     var w = getText(WEEKLY_RELEASE_ITEMS_CSV).then(function (t) {
       return B.latestWeekly(B.records(t, ["issue_key", "revision", "분야", "유형", "제목ko", "한줄ko", "출처URL", "상태"]));
     }).catch(fail("주간-발행항목")).then(function (r) { weekly = r; renderPreview(); });
-    var files = getText("../assets/data/library.json").then(function (t) { return JSON.parse(t).items; }).catch(fail("library.json"));
-    var sheet = getText(LIBRARY_SHEET_CSV).then(function (t) {
-      return B.sheetReports(B.records(t, ["id", "유형", "분류", "발행일", "제목", "요약"]));
-    }).catch(fail("서재 시트"));
-    Promise.all([files, sheet, w]).then(function (a) {
-      var reports = B.latestReports(a[0] || [], a[1] || [], weekly ? 2 : 3);
+    Promise.all([B.fetchLibrary(), w]).then(function (a) {
+      var reports = B.latestReports(a[0][0] || [], a[0][1] || [], weekly ? 2 : 3);
       var html = (weekly ? weeklyCard() : "") + reports.map(function (it) {
-        return pubCard("서재" + (it.category ? " · " + it.category : "") + " · " + it.date, B.plain(it.title), B.plain(it.abstract),
+        return pubCard("서재" + (it.category ? " · " + it.category : "") + " · " + it.date, it.title, it.abstract,
           "../read.html?r=" + encodeURIComponent(it.id), "리포트 읽기");
       }).join("");
       $("latest-cards").innerHTML = html || state("발행물을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.");

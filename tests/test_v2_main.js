@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
-const B = require('../public/assets/v2/main.js');
+const B = require('../public/assets/v2/core.js');
 
 const H = ['날짜', '분류', '제목', '한줄', '출처URL'];
 const row = (d, c, t, u = '') => ({ 날짜: d, 분류: c, 제목: t, 한줄: '줄', 출처URL: u });
@@ -88,6 +88,7 @@ assert.deepStrictEqual(pairs(load('tech.js', 'TECH_DOMAINS')), pairs(cats[0].dom
 assert.deepStrictEqual(pairs(load('finance.js', 'FINANCE_DOMAINS')), pairs(cats[1].domains));
 assert.deepStrictEqual(pairs(cats[2].domains), ['macro=경제 매크로']);
 const js = fs.readFileSync('public/assets/v2/main.js', 'utf8');
+const core = fs.readFileSync('public/assets/v2/core.js', 'utf8');
 assert(js.includes('{ id: "macro", label: { ko: "경제 매크로" } }'));
 
 // ── 개발 중 안전장치: 검색 비노출 · 구독 미전송 · 방문 집계 미포함 ──
@@ -95,7 +96,7 @@ const html = fs.readFileSync('public/v2/index.html', 'utf8');
 assert(/<meta name="robots" content="noindex, nofollow"/.test(html));
 assert.strictEqual((html.match(/type="submit" disabled/g) || []).length, (html.match(/type="submit"/g) || []).length, '제출 버튼은 전부 비활성');
 assert(!/assets\/analytics\.js|assets\/script\.js/.test(html));
-assert(!/formResponse|SUBSCRIBE_FORM|VISITS_WEBAPP_URL|bslTrack/.test(js));
+assert(!/formResponse|SUBSCRIBE_FORM|VISITS_WEBAPP_URL|bslTrack/.test(js + core));
 assert(!fs.readFileSync('public/sitemap.xml', 'utf8').includes('/v2/'));
 
 console.log('test_v2_main OK');
