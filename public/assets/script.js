@@ -99,6 +99,10 @@
       if (el.hidden) return;
       el.removeAttribute("target");
       el.removeAttribute("rel");
+      // 퍼널 계측: 구독 버튼 클릭 → (폼) sign_up. GA 는 assets/analytics.js.
+      el.addEventListener("click", function () {
+        if (window.bslTrack) window.bslTrack("subscribe_click", { page: location.pathname });
+      });
       if (!hasForm) { el.setAttribute("href", "index.html#subscribe"); return; }
       el.setAttribute("href", "#subscribe");
       el.addEventListener("click", function (e) {
@@ -149,6 +153,7 @@
         .then(function () {
           subStore(email);
           subDoneView("done");
+          if (window.bslTrack) window.bslTrack("sign_up", { method: "inline_form" });
         })
         .catch(function () {
           btn.dataset.busy = "";

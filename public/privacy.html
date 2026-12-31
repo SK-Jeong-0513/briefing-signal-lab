@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="assets/style.css" />
   <!-- favicon: Lucide newspaper (CLAUDE.md §22) --><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iIzI0NTRENiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQgNCkgc2NhbGUoMC42NjY3KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIuMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDE4aC01Ii8+PHBhdGggZD0iTTE4IDE0aC04Ii8+PHBhdGggZD0iTTQgMjJoMTZhMiAyIDAgMCAwIDItMlY0YTIgMiAwIDAgMC0yLTJIOGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMS00IDB2LTlhMiAyIDAgMCAxIDItMmgyIi8+PHJlY3Qgd2lkdGg9IjgiIGhlaWdodD0iNCIgeD0iMTAiIHk9IjYiIHJ4PSIxIi8+PC9nPjwvc3ZnPgo=">
+  <script src="assets/analytics.js"></script>
 </head>
 <body>
 
@@ -60,14 +61,14 @@
 
   <!-- 본문은 정적 KO 다. data-i18n 을 쓰지 않는다 — 크롤러가 JS 없이 읽을 수 있어야 한다.
        사실 관계는 코드와 맞춘다: 구독 폼(site.js SUBSCRIBE_FORM), 방문 비콘(script.js logVisit ·
-       analytics/Code.gs), 수신거부 2단계(mailer/Code.gs doGet). 코드가 바뀌면 여기도 바꾼다. -->
+       analytics/Code.gs), GA4(assets/analytics.js), 수신거부 2단계(mailer/Code.gs doGet). 코드가 바뀌면 여기도 바꾼다. -->
   <main id="top">
     <section class="band">
       <div class="wrap">
         <article class="read">
           <p class="eyebrow">PRIVACY</p>
           <h1 class="read__title">개인정보처리방침</h1>
-          <p class="read__meta">시행일 2026-09-14</p>
+          <p class="read__meta">시행일 2026-12-31</p>
           <div class="read__body">
 
             <p>Briefing Signal Lab(이하 '서비스')은 개인 운영자가 운영하는 무료 브리핑 구독 서비스입니다. 이 방침은 서비스가 어떤 정보를 어떤 목적으로 수집·보관·이용하는지, 이용자가 어떤 권리를 갖는지 설명합니다.</p>
@@ -82,8 +83,14 @@
             <h3>방문 기록</h3>
             <ul>
               <li><strong>항목</strong> — 방문 일시, 방문한 페이지 경로, 유입 경로(referrer), 익명 방문자 ID.</li>
-              <li><strong>익명 방문자 ID</strong>는 브라우저의 localStorage 에 저장되는 임의 문자열입니다. 이름·이메일·IP 주소처럼 이용자를 식별할 수 있는 정보와 연결되지 않으며, 브라우저 저장소를 지우면 초기화됩니다. 서비스는 쿠키를 사용하지 않습니다.</li>
+              <li><strong>익명 방문자 ID</strong>는 브라우저의 localStorage 에 저장되는 임의 문자열입니다. 이름·이메일·IP 주소처럼 이용자를 식별할 수 있는 정보와 연결되지 않으며, 브라우저 저장소를 지우면 초기화됩니다. 이 ID 자체는 쿠키를 사용하지 않습니다.</li>
               <li><strong>목적</strong> — 방문 수와 유입 경로를 대략 파악해 서비스를 개선합니다.</li>
+            </ul>
+            <h3>이용 통계(Google Analytics)</h3>
+            <ul>
+              <li><strong>항목</strong> — 방문한 페이지, 유입 경로, 기기·브라우저 종류, 대략적인 지역, 구독 버튼 클릭과 구독 신청 완료 여부. 이메일 주소는 전송하지 않습니다.</li>
+              <li><strong>방법</strong> — Google Analytics 4 가 브라우저에 쿠키(_ga 등)를 저장해 재방문을 구분합니다. 브라우저 설정에서 쿠키를 차단하거나 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google 애널리틱스 차단 부가기능</a>을 설치하면 수집되지 않으며, 사이트 이용에는 영향이 없습니다.</li>
+              <li><strong>목적</strong> — 방문과 구독 전환을 통계로 파악해 서비스를 개선합니다. 광고·맞춤형 광고에는 사용하지 않습니다.</li>
             </ul>
             <h3>문의 메일</h3>
             <p>이메일로 문의하시면 발신 주소와 문의 내용이 답변 목적으로 보관됩니다.</p>
@@ -99,6 +106,7 @@
             <p>서비스는 아래 외부 서비스를 이용하며, 그 과정에서 정보가 해당 서비스의 서버에 전송·저장됩니다.</p>
             <ul>
               <li><strong>Google (Forms · Sheets · Apps Script · Gmail)</strong> — 구독 정보 저장, 브리핑 메일 발송, 방문 기록 저장.</li>
+              <li><strong>Google Analytics</strong> — 이용 통계 수집. 통계 데이터는 Google 의 서버에 저장되며 Google 의 데이터 보관 설정(최대 14개월)을 따릅니다.</li>
               <li><strong>GitHub Pages</strong> — 웹사이트 호스팅. 페이지를 요청하면 IP 주소 등 접속 정보가 GitHub 의 서버 로그에 남을 수 있습니다.</li>
               <li><strong>Google Fonts · jsDelivr</strong> — 웹폰트와 스크립트 제공. 파일을 요청하면 IP 주소가 해당 서비스에 전달될 수 있습니다.</li>
               <li><strong>Google Sheets 게시 데이터</strong> — 브리핑·시황 본문을 불러올 때 브라우저가 docs.google.com 에 직접 요청합니다.</li>
@@ -106,7 +114,7 @@
             <p>서비스는 이 외의 제3자에게 개인정보를 제공하거나 판매하지 않습니다.</p>
 
             <h2>4. 광고</h2>
-            <p>현재 서비스는 제3자 광고를 게재하지 않으며, 광고 목적의 쿠키나 추적 기술을 사용하지 않습니다. 향후 광고를 도입하는 경우 이 방침을 갱신하고, 광고 제공자와 쿠키 사용 내용을 이 항목에 명시한 뒤 적용합니다.</p>
+            <p>현재 서비스는 제3자 광고를 게재하지 않으며, 광고 목적의 쿠키나 추적 기술을 사용하지 않습니다(이용 통계용 Google Analytics 쿠키는 1항 참고). 향후 광고를 도입하는 경우 이 방침을 갱신하고, 광고 제공자와 쿠키 사용 내용을 이 항목에 명시한 뒤 적용합니다.</p>
 
             <h2>5. 이용자의 권리</h2>
             <ul>
