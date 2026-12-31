@@ -37,6 +37,20 @@
       (note ? '<p class="v2-mcard__note">' + esc(note) + "</p>" : "") };
   }
 
+  /* 시장 체력: 값·추세선·날짜만(전일 대비 % 는 종목 수에 맞지 않아 넣지 않는다). */
+  function health(s) {
+    var keys = ["adr_kospi", "hi52_kospi", "lo52_kospi"];
+    var qs = keys.map(function (k) { return B.quote(s, k); }), asof = B.asOf(qs);
+    var n = qs.reduce(function (a, q) { return a || (q && s[q.key].n) || 0; }, 0);
+    return card("시장 체력 (코스피)", asof, '<div class="v2-mgrid">' + qs.map(function (q, i) {
+      if (!q) return failed(keys[i]);
+      return '<div class="v2-mi"><p class="v2-mi__name">' + esc(q.name) + '</p><p class="v2-mi__val">' + esc(B.fmtVal(q.v, q.unit)) + "</p>" + spark(q.spark) +
+        (q.date !== asof ? '<p class="v2-mi__d">' + esc(q.date) + " 기준</p>" : "") + "</div>";
+    }).join("") + "</div>" +
+      '<p class="v2-mcard__note">출처 금융위원회 주식시세정보(공공데이터포털) · 코스피 보통주' + (n ? " " + n + "종목" : "") +
+      " · ADR = 최근 20거래일 상승 종목 수 합 ÷ 하락 종목 수 합 × 100 · 52주 = 직전 250거래일 고가·저가와 비교(상장 52주 미만 제외) · 수정주가가 아니어서 액면분할 종목이 섞일 수 있음 · 기준일 다음 영업일 오후에 공개되어 다른 카드보다 늦음</p>");
+  }
+
   function ticker(series) {
     var html = B.TICKER.map(function (k) {
       var q = B.quote(series, k);
@@ -60,7 +74,7 @@
       '</div><p class="v2-mcard__note">한국은행 ECOS 802Y001 · 단위 억원 · 추세선은 최근 60거래일 일별 값</p>');
     $("mcards").innerHTML =
       soon("수급 · 섹터 종합", "개인·외국인·기관 매매와 업종 등락을 함께 보는 카드입니다. KRX Open API 인증키를 받은 뒤 데이터를 확인해 채웁니다.", "v2-mcard--wide") +
-      soon("시장 체력", "코스피 상승·하락 종목 비율(ADR)과 52주 신고가·신저가 종목 수는 아직 수집하지 않습니다.") +
+      health(s) +
       card("금리", rates.asof, rates.body) +
       card("달러 · 원자재 · 자산", assets.asof, assets.body) +
       flow;

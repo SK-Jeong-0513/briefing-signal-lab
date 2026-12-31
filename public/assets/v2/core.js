@@ -211,6 +211,8 @@ var BSLV2 = (function () {
   function fmtVal(v, unit) {
     if (unit === "%") return v.toFixed(2) + "%";
     if (unit === "%p") return (v > 0 ? "+" : "") + v.toFixed(2) + "%p";
+    if (unit === "ADR") return v.toFixed(1);
+    if (unit === "종목") return comma(Math.round(v), 0) + "종목";
     if (unit === "억원") return (v > 0 ? "+" : "") + comma(Math.round(v), 0) + "억원";
     var s = comma(v, Math.abs(v) >= 10000 ? 0 : 2);
     return unit === "$" ? "$" + s : s;

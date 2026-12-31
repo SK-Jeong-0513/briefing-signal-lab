@@ -526,6 +526,143 @@ def customs_export():
     return out_t, out_v
 
 
+# ── 코스피 시장 체력(ADR · 52주 신고/신저) — 금융위원회 주식시세정보 ─────────────
+# 공공데이터포털 15094808(공공누리 제1유형 - 출처 표시). 키는 수출과 같은 DATA_GO_KR_KEY 지만
+# API 마다 활용신청이 따로다(2026-12-31 신청 전엔 전부 403). 실측(2026-12-31):
+#   - 기간 조회는 numOfRows 를 얼마로 줘도 페이지당 최대 10,000줄(1년 ≈ 24만 줄, 페이지 ≈ 2초).
+#   - 기준일 하루 뒤 13시 이후 갱신 → 06:30 크론이 받는 최신일은 이틀 전이다(화면 «기준» 날짜).
+#   - 수정주가가 아니다. 액면분할·병합 종목은 신고/신저로 잡힐 수 있다(화면 각주).
+# ⚠️ 보통주만 센다(사용자 결정). ISIN 9~11자리 '000' 이 보통주 — 우선주는 100·200·K01 등이다.
+#    종목코드 끝자리 0 으로 가르면 1종목이 어긋난다(828 vs 827, 2026-12-29).
+# ⚠️ 페이지 하나라도 빠지면 전체를 버린다. 일부 날짜만 있으면 ADR 이 조용히 틀린다.
+FSC_STOCK = "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3"
+BREADTH_DAYS = 470     # 달력일. 52주(250거래일) 비교 + 화면 60점 ≈ 310거래일
+BREADTH_ADR_N = 20
+BREADTH_52W_N = 250
+BREADTH_KEEP = 60
+BREADTH_PAGE = 10000   # API 상한(실측)
+BREADTH_KEYS = ("adr_kospi", "hi52_kospi", "lo52_kospi")
+
+
+def _is_common(isin):
+    return len(isin) == 12 and isin[8:11] == "000"
+
+
+def _num(s):
+    try:
+        return float(str(s).replace(",", "").strip() or 0)
+    except ValueError:
+        return 0.0
+
+
+def fsc_kospi_rows(key, days=BREADTH_DAYS, today=None):
+    """[(basDt, isin, fltRt, hipr, lopr)] — 코스피 보통주. 빠진 페이지가 있으면 예외."""
+    today = today or datetime.date.today()
+    keyq = key if "%" in key else urllib.parse.quote(key, safe="")
+    base = (FSC_STOCK + "?serviceKey=" + keyq + "&resultType=json&mrktCls=KOSPI&numOfRows=%d" % BREADTH_PAGE +
+            "&beginBasDt=" + (today - datetime.timedelta(days=days)).strftime("%Y%m%d") +
+            "&endBasDt=" + (today + datetime.timedelta(days=1)).strftime("%Y%m%d"))
+    rows, total, page, got, last = [], None, 1, 0, None
+    while total is None or got < total:
+        body = None
+        for attempt in range(3):
+            try:
+                body = get(base + "&pageNo=%d" % page)["response"]["body"]
+                break
+            except Exception as e:
+                last = e
+                time.sleep(2 * (attempt + 1))
+        if body is None:
+            raise RuntimeError("page %d 실패: %s" % (page, str(last).replace(keyq, "***")[:160]))
+        total = int(body.get("totalCount") or 0)
+        it = (body.get("items") or {}).get("item") or []
+        if isinstance(it, dict):
+            it = [it]
+        if not it:
+            break
+        got += len(it)
+        for x in it:
+            if _is_common(x.get("isinCd") or ""):
+                rows.append((x["basDt"], x["isinCd"], _num(x.get("fltRt")), _num(x.get("hipr")), _num(x.get("lopr"))))
+        page += 1
+        if page > 80:
+            raise RuntimeError("페이지 80 초과 - 응답 이상")
+    if total == 0 or got != total:
+        raise RuntimeError("받은 줄 %d / 전체 %s - 일부만 받으면 버린다" % (got, total))
+    print("[시장체력] %d페이지 %d줄 중 보통주 %d줄" % (page - 1, got, len(rows)))
+    return rows
+
+
+def kospi_breadth(rows, adr_n=BREADTH_ADR_N, w52=BREADTH_52W_N, keep=BREADTH_KEEP):
+    """rows → {key: series}. 재료가 모자란 지표는 빠진다(화면이 «수집 실패»로 보인다).
+
+    ADR = 최근 adr_n 거래일 상승 종목 수 합 ÷ 하락 종목 수 합 × 100 (보합 제외).
+    52주 신고(신저) = 당일 고가(저가)가 직전 w52 거래일 최고(최저)를 넘은 종목 수.
+      직전 w52 거래일 첫날에 없던 종목(상장 52주 미만)은 세지 않는다 - 신고가가 당연히 나온다.
+      고가·저가 0(거래정지)은 값이 없는 것으로 본다."""
+    days = sorted({r[0] for r in rows})
+    idx = {d: i for i, d in enumerate(days)}
+    up, dn = [0] * len(days), [0] * len(days)
+    hi, lo, first, last_n = {}, {}, {}, 0
+    for d, isin, flt, h, l in rows:
+        i = idx[d]
+        if flt > 0:
+            up[i] += 1
+        elif flt < 0:
+            dn[i] += 1
+        first[isin] = min(first.get(isin, i), i)
+        if h > 0:
+            hi.setdefault(isin, {})[i] = h
+        if l > 0:
+            lo.setdefault(isin, {})[i] = l
+        if i == len(days) - 1:
+            last_n += 1
+    ts = [_ecos_ts(d) for d in days]
+    out = {}
+    at, av = [], []
+    for i in range(adr_n - 1, len(days)):
+        sd = sum(dn[i - adr_n + 1:i + 1])
+        if sd:
+            at.append(ts[i]); av.append(round(sum(up[i - adr_n + 1:i + 1]) / sd * 100, 1))
+    if av:
+        out["adr_kospi"] = {"name": "코스피 ADR(%d일)" % adr_n, "unit": "ADR", "t": at[-keep:], "v": av[-keep:], "n": last_n}
+
+    def count(book, i, better):
+        c = 0
+        for isin, px in book.items():
+            if i not in px or first[isin] > i - w52:
+                continue
+            prev = [px[j] for j in range(i - w52, i) if j in px]
+            if prev and better(px[i], prev):
+                c += 1
+        return c
+    ht, hv, lv = [], [], []
+    for i in range(max(w52, len(days) - keep), len(days)):
+        ht.append(ts[i])
+        hv.append(count(hi, i, lambda v, p: v > max(p)))
+        lv.append(count(lo, i, lambda v, p: v < min(p)))
+    if hv:
+        out["hi52_kospi"] = {"name": "52주 신고가 종목", "unit": "종목", "t": ht, "v": hv, "n": last_n}
+        out["lo52_kospi"] = {"name": "52주 신저가 종목", "unit": "종목", "t": ht, "v": lv, "n": last_n}
+    return out
+
+
+def kospi_breadth_fetch():
+    key = os.environ.get("DATA_GO_KR_KEY", "").strip()
+    if not key:
+        print("[시장체력] DATA_GO_KR_KEY 시크릿 없음 - 건너뜀")
+        return {}
+    try:
+        out = kospi_breadth(fsc_kospi_rows(key))
+    except Exception as e:
+        print("[WARN] 시장체력 실패: %s" % e)
+        return {}
+    for k in BREADTH_KEYS:
+        s = out.get(k)
+        print("%s: %s" % (k, ("%d pts, 마지막 %s (보통주 %d)" % (len(s["v"]), s["v"][-1], s["n"])) if s else "재료 부족 - 없음"))
+    return out
+
+
 def _prev_series(key):
     """직전 dashboard.json에서 series[key] 반환(수집 실패 시 보존용)."""
     return (_prev_all() or {}).get(key)
@@ -831,6 +968,9 @@ def main():
     except Exception as e:
         print("[WARN] 수출 실패: %s" % e)
 
+    breadth = kospi_breadth_fetch()   # 실패하면 {} - 아래 보존 로직이 직전 값을 살린다
+    series.update(breadth)
+
     # 이번 수집에서 빠진 시리즈는 직전 dashboard.json에서 보존(일시 실패로 페어가 사라지는 것 방지)
     for k, s in _prev_all().items():
         if k not in series and isinstance(s, dict) and s.get("v"):
@@ -856,10 +996,11 @@ def main():
     # 실제로는 낡은 값인 상태를 사람이 알 방법이 여기 말고는 없다.
     coverage = {"pairs": len(pairs), "pairsExpected": len(PAIRS) + 1,
                 "sectors": len(sectors), "sectorsExpected": len(SECTORS),
-                "krmacro": len(krmacro), "krmacroExpected": len(KR_MACRO)}
+                "krmacro": len(krmacro), "krmacroExpected": len(KR_MACRO),
+                "breadth": len(breadth), "breadthExpected": len(BREADTH_KEYS)}   # 이번에 새로 받은 것만 센다
     out = {
         "updated": time.strftime("%Y-%m-%d"),
-        "note": "공개 출처 실데이터(Yahoo Finance · 미 재무부 · FRED · 한국은행 ECOS). 정보 제공이며 투자 조언 아님.",
+        "note": "공개 출처 실데이터(Yahoo Finance · 미 재무부 · FRED · 한국은행 ECOS · 금융위원회 주식시세정보). 정보 제공이며 투자 조언 아님.",
         "series": series,
         "pairs": pairs,
         "valuechain": valuechain,
@@ -888,9 +1029,9 @@ def main():
     missing = [p["id"] for p in PAIRS if p["id"] not in live]
     if missing:
         print("[WARN] 누락 페어: %s" % ", ".join(missing))
-    print("SCORE 페어 %d/%d · 섹터 %d/%d · 한국매크로 %d/%d"
+    print("SCORE 페어 %d/%d · 섹터 %d/%d · 한국매크로 %d/%d · 시장체력 %d/%d"
           % (coverage["pairs"], coverage["pairsExpected"], coverage["sectors"], coverage["sectorsExpected"],
-             coverage["krmacro"], coverage["krmacroExpected"]))
+             coverage["krmacro"], coverage["krmacroExpected"], coverage["breadth"], coverage["breadthExpected"]))
 
 
 def run(argv=None):
