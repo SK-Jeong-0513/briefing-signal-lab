@@ -66,6 +66,14 @@ BSL 2.0 대시보드(/v2/dashboard)에 첫 탭 «시장 개요»를 추가합니
 - 빌더는 취소선을 `~~` 로만 그린다 - read.html(같은 marked)은 «6,000억~7,800억» 의 홑 `~…~` 를 취소선으로 그려 4개 글 13곳이 줄로 그어져 있었다. read.html 쪽은 고치지 않았다(정적 페이지로 넘어가므로).
 - 로컬 실측(시트 실데이터): .md 11 · 시트 21행 → 글 29/29, 목록 15줄 링크 전부 정적 페이지, Leopold 그림 4장 로드, JS 끈 본문 25,452자, 375px 넘침 0, 콘솔 오류 · 400 이상 응답 0. `tests/test_library_pages.js` 신설.
 
+**1단계 후속(2026-12-31):** 관리자 콘솔 ④ 방문 비콘을 `/library/` 목록과 글 페이지에 붙였다(`assets/v2/visit.js` — 현행 `script.js` logVisit 과 같은 p · r · id 형식, 같은 익명 ID 키 `bsl-vid`). 글 페이지는 `VISITS_WEBAPP_URL` 때문에 `site.js` 를 함께 싣는다. 미리보기 `/v2/` 에는 넣지 않는다(`test_v2_main` 이 잠근다).
+
+**2단계(메인) 준비 — 2026-12-31, 아직 전환 안 함:**
+- `assets/v2/subscribe.js` — `form[data-subscribe-form]` 을 기존 구글 폼 `formResponse`(이메일 · 동의만)로 보낸다. 요청 형식 · 신청 기록 키(`bsl-subscribed`)는 현행 `script.js` 와 같고 `tests/test_v2_subscribe.js` 가 둘을 대조한다. `SUBSCRIBE_FORM` 이 없으면 버튼은 disabled 그대로. GA 는 `subscribe_click`([data-subscribe]) · `sign_up`(전송 성공) — 이메일은 보내지 않는다. 미리보기는 이 파일을 싣지 않는다.
+- 테스트 기준 대조: «오늘 회차 없음»(`pickRound([])` → null) · «빠진 분야는 다른 회차로 안 채움» · «출처 없음»(`sourceOf` 빈 값 · javascript: → null) · «CSV 대신 오류 화면»(throw)은 `test_v2_main` 에 이미 있다.
+- **전환 때 할 일(사용자 승인 뒤, 화~목 낮, 커밋 하나):** `public/v2/index.html` 을 바탕으로 `public/index.html` 을 바꾼다 — ① 경로 `../` → 루트 기준 ② noindex · 테스트 띠 · «테스트 모드» 문구 제거, canonical `https://brevislab.com/` ③ `<head>` 에 `assets/analytics.js`, 끝에 `assets/v2/visit.js` · `assets/v2/subscribe.js` ④ 오늘의 시황 폼: `data-test-form` → `data-subscribe-form`, `id="subscribe"`(다른 화면의 `index.html#subscribe` 링크가 온다), 문구 칸 `<p class="v2-micro" data-sub-msg role="status">` ⑤ 맞춤 구독 폼은 3단계까지 `data-test-form` · disabled 그대로, 문구는 «준비 중» ⑥ 영어 토글 없음(D2) ⑦ 메뉴 · 대시보드 · 서재 링크 루트 기준 확인 ⑧ `test_v2_main` 의 미리보기 안전장치는 `v2/index.html` 에만 적용되므로 그대로, 새 `index.html` 용 검사를 추가.
+- 전환 직후: 운영자 주소로 구독 → 수신 → 해지 한 바퀴, 3회차 발송 수 · 구독 수, GA4 `sign_up` 수신.
+
 **각 단계 전환 기준(전부 충족):** 375px·데스크톱 정상·콘솔 오류 0 · 오늘 회차 없음/출처 없음/CSV 실패를 테스트로 고정 · 옛 주소 리다이렉트·sitemap·canonical 갱신 · 구독 단계(2·3)는 운영자 주소로 구독→수신→해지 한 바퀴 · 전환 뒤 3회차(하루) 일일 발송 수·구독 수 이상 없음(전역 §18) · 되돌리기는 단계당 커밋 하나 `git revert`.
 
 ## 7. Firebase (사용자 문의, 2026-12-31 정리)

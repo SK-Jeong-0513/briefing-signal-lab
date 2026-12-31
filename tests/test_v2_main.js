@@ -95,7 +95,7 @@ assert(js.includes('{ id: "macro", label: { ko: "경제 매크로" } }'));
 const html = fs.readFileSync('public/v2/index.html', 'utf8');
 assert(/<meta name="robots" content="noindex, nofollow"/.test(html));
 assert.strictEqual((html.match(/type="submit" disabled/g) || []).length, (html.match(/type="submit"/g) || []).length, '제출 버튼은 전부 비활성');
-assert(!/assets\/analytics\.js|assets\/script\.js/.test(html));
+assert(!/assets\/analytics\.js|assets\/script\.js|v2\/visit\.js|v2\/subscribe\.js/.test(html), '미리보기는 GA · 방문 비콘 · 구독 전송을 싣지 않는다');
 assert(!/formResponse|SUBSCRIBE_FORM|VISITS_WEBAPP_URL|bslTrack/.test(js + core));
 assert(!fs.readFileSync('public/sitemap.xml', 'utf8').includes('/v2/'));
 

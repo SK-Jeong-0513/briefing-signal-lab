@@ -151,6 +151,7 @@ function page(it) {
     '          <p class="read__disc"><span>' + DISCLAIMER + "</span></p>\n" +
     '          <div class="read__body">\n' + bodyHtml(it.md) + "          </div>\n" +
     "        </article>\n      </div>\n    </section>\n  </main>\n\n" + FOOTER + "\n" +
+    '  <script src="../assets/content/site.js"></script>\n  <script src="../assets/v2/visit.js"></script>\n' +
     '  <script src="../assets/v2/core.js"></script>\n</body>\n</html>\n';
 }
 

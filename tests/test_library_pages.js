@@ -37,6 +37,10 @@ assert(r1.includes('src="../library/assets/r1-1.png"'), '상대 그림 주소는
 assert(r1.includes('href="https://example.com/a"') && r1.includes('href="#x"') && r1.includes('href="/about.html"'), '절대 · 앵커 · 루트 주소는 그대로');
 assert(r1.includes('<link rel="canonical" href="https://brevislab.com/library/r1.html" />'), 'canonical 은 자기 주소');
 assert(!/noindex/.test(r1) && r1.includes('../assets/analytics.js'), '검색 허용 · GA 태그');
+assert(r1.indexOf('../assets/content/site.js') > 0 && r1.indexOf('../assets/content/site.js') < r1.indexOf('../assets/v2/visit.js'),
+  '방문 비콘(콘솔 ④): site.js(VISITS_WEBAPP_URL) 다음에 visit.js');
+assert(/assets\/content\/site\.js"><\/script>\s*<script src="\.\.\/assets\/v2\/visit\.js">/.test(fs.readFileSync(path.join(__dirname, '../public/library/index.html'), 'utf8')),
+  '목록 /library/ 도 방문 비콘');
 assert(r1.includes('투자 조언이 아닙니다'), '면책 문구');
 const k = res.out['library/2026-09-기후 변화.html'];
 assert(k && k.includes('기후 &#60;b&#62;변화&#60;/b&#62;'), '제목은 이스케이프한다');
