@@ -176,7 +176,55 @@ var BSLV2 = (function () {
     }) };
   }
 
-  return { records: records, pickRound: pickRound, sourceOf: sourceOf, latestWeekly: latestWeekly, weekLabel: weekLabel, leadOf: leadOf,
+  /* ── 대시보드 «시장 개요»: 최근 값과 직전 값 대비. 금리(단위 % · %p)는 bp, 나머지는 %. ── */
+  var TICKER = ["kospi_kr", "kosdaq_kr", "gspc", "ixic", "dji", "sox", "dxy", "wti", "gold", "btc"];
+  var RATES = ["dgs2", "dgs10", "kr10y", "krus10"], ASSETS = ["dxy", "wti", "gold", "btc"], FLOW = "frgn_net";
+  function numPts(s) {
+    return (s.t || []).map(function (t, i) { return [t, s.v[i]]; }).filter(function (p) { return typeof p[1] === "number" && isFinite(p[1]); });
+  }
+  function isoDay(t) { return new Date(t * 1000).toISOString().slice(0, 10); }
+  /* 값이 2개 미만이거나 키가 없으면 null — 화면이 «수집 실패»로 보인다(0 으로 채우지 않는다). */
+  function quote(series, key, n) {
+    var s = series && series[key];
+    if (!s) return null;
+    var pts = numPts(s);
+    if (pts.length < 2) return null;
+    var a = pts[pts.length - 2][1], b = pts[pts.length - 1][1], bp = s.unit === "%" || s.unit === "%p";
+    return { key: key, name: s.name, unit: s.unit, v: b, date: isoDay(pts[pts.length - 1][0]), chgUnit: bp ? "bp" : "%",
+      chg: bp ? Math.round((b - a) * 1000) / 10 : (a ? (b - a) / Math.abs(a) * 100 : null),
+      spark: pts.slice(-(n || 60)).map(function (p) { return p[1]; }) };
+  }
+  /* 최근 거래일 값과 최근 n거래일 합계. days 가 n 보다 작으면 화면이 그 수를 그대로 적는다. */
+  function flowSum(series, key, n) {
+    var s = series && series[key];
+    if (!s) return null;
+    var pts = numPts(s);
+    if (!pts.length) return null;
+    var win = pts.slice(-n);
+    return { key: key, name: s.name, unit: s.unit, v: pts[pts.length - 1][1], date: isoDay(pts[pts.length - 1][0]), days: win.length,
+      sum: win.reduce(function (a, p) { return a + p[1]; }, 0), spark: pts.slice(-60).map(function (p) { return p[1]; }) };
+  }
+  function asOf(list) {
+    return list.reduce(function (d, q) { return q && q.date > d ? q.date : d; }, "");
+  }
+  function comma(v, dec) { return v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function fmtVal(v, unit) {
+    if (unit === "%") return v.toFixed(2) + "%";
+    if (unit === "%p") return (v > 0 ? "+" : "") + v.toFixed(2) + "%p";
+    if (unit === "억원") return (v > 0 ? "+" : "") + comma(Math.round(v), 0) + "억원";
+    var s = comma(v, Math.abs(v) >= 10000 ? 0 : 2);
+    return unit === "$" ? "$" + s : s;
+  }
+  /* 한국식: 오르면 up(빨강 ▲), 내리면 down(파랑 ▼). */
+  function fmtChg(chg, unit) {
+    if (chg === null || !isFinite(chg)) return { text: "—", dir: "flat" };
+    var dec = unit === "bp" ? 1 : 2, r = +chg.toFixed(dec);
+    if (r === 0) return { text: "0" + (unit === "bp" ? "bp" : ".00%"), dir: "flat" };
+    return { text: (r > 0 ? "▲ " : "▼ ") + Math.abs(r).toFixed(dec) + (unit === "bp" ? "bp" : "%"), dir: r > 0 ? "up" : "down" };
+  }
+
+  return { TICKER: TICKER, RATES: RATES, ASSETS: ASSETS, FLOW: FLOW, quote: quote, flowSum: flowSum, asOf: asOf, fmtVal: fmtVal, fmtChg: fmtChg,
+    records: records, pickRound: pickRound, sourceOf: sourceOf, latestWeekly: latestWeekly, weekLabel: weekLabel, leadOf: leadOf,
     plain: plain, mergeLibrary: mergeLibrary, libState: libState, libQuery: libQuery, libView: libView, facet: facet, SORTS: SORTS, latestReports: latestReports, sheetReports: sheetReports, alignSeries: alignSeries, valuesAt: valuesAt };
 })();
 

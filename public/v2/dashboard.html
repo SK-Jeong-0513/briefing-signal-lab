@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 개발 중 미리보기: 검색 비노출. GA·방문 비콘도 넣지 않는다(현행 사이트 기준선이 섞인다). 이행 2단계에서 함께 바꾼다. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>대시보드 미리보기 — Briefing Signal Lab 2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/v2/main.css" />
+  <!-- favicon: Lucide newspaper (CLAUDE.md App icon) --><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNSIgZmlsbD0iIzI0NTRENiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQgNCkgc2NhbGUoMC42NjY3KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIuMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE1IDE4aC01Ii8+PHBhdGggZD0iTTE4IDE0aC04Ii8+PHBhdGggZD0iTTQgMjJoMTZhMiAyIDAgMCAwIDItMlY0YTIgMiAwIDAgMC0yLTJIOGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMS00IDB2LTlhMiAyIDAgMCAxIDItMmgyIi8+PHJlY3Qgd2lkdGg9IjgiIGhlaWdodD0iNCIgeD0iMTAiIHk9IjYiIHJ4PSIxIi8+PC9nPjwvc3ZnPgo=">
+</head>
+<body class="v2">
+
+  <header class="header" id="hdr">
+    <div class="wrap header__inner">
+      <a class="brand" href="./" aria-label="Briefing Signal Lab">
+        <svg class="brand__mark" viewBox="0 0 26 26" aria-hidden="true">
+          <rect class="mark__bg" x="1" y="1" width="24" height="24" rx="6"/>
+          <path class="mark__line" d="M4 17 L9 11 L13 14 L17 7 L22 12" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="mark__dot" cx="17" cy="7" r="2"/>
+        </svg>
+        <span class="brand__name">브리핑 시그널 랩</span>
+      </a>
+      <nav class="nav" aria-label="주요">
+        <a class="nav__link" href="../tech.html">기술</a>
+        <a class="nav__link" href="../economy.html">경제</a>
+        <a class="nav__link" href="../finance.html">금융</a>
+        <a class="nav__link" href="../market.html">시장</a>
+        <a class="nav__link" href="dashboard.html" aria-current="page">대시보드</a>
+        <a class="nav__link" href="library.html">서재</a>
+        <a class="nav__link" href="../calendar.html">경제 캘린더</a>
+      </nav>
+      <div class="header__actions">
+        <a class="btn btn--primary btn--sm" href="./#today">무료 구독</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <p class="v2-testbar">BSL 2.0 미리보기 · 테스트 모드 — 검색에 노출되지 않습니다</p>
+    <div class="v2-ticker" aria-label="주요 시세"><div class="v2-ticker__track" id="ticker-track"><span class="v2-tick">시세를 불러오는 중입니다…</span></div></div>
+    <section class="v2-band">
+      <div class="wrap">
+        <h1 class="page-intro__title">대시보드</h1>
+        <p class="v2-disc">정보 제공 목적이며 투자 조언이 아닙니다.</p>
+        <nav class="v2-tabs" aria-label="대시보드 탭">
+          <a class="v2-tab" href="dashboard.html" aria-current="page">시장 개요</a>
+          <a class="v2-tab" href="../dashboard.html">관계 페어 · 섹터 · 한국 매크로</a>
+        </nav>
+        <div class="v2-mcards" id="mcards"><p class="v2-state">지표를 불러오는 중입니다…</p></div>
+        <p class="v2-micro v2-dash__upd" id="dash-updated"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div class="footer__brand">브리핑 시그널 랩</div>
+      <div>
+        <p class="footer__disc-title">면책 안내</p>
+        <p class="footer__disc">본 서비스의 모든 브리핑은 정보 제공과 관찰 노트를 목적으로 하며 투자 조언이 아닙니다. 특정 종목의 매수·매도를 권유하지 않습니다. 데이터의 실시간성과 정확성을 보장하지 않으며, 투자 판단과 그 결과에 대한 책임은 이용자 본인에게 있습니다.</p>
+      </div>
+      <p class="footer__disc">기사 전문을 복사하지 않으며 제목·링크·짧은 요약·자체 해석 중심으로 구성합니다.</p>
+      <div class="footer__meta">
+        <span>© 2026 Briefing Signal Lab. All rights reserved.</span>
+        <span><a href="../about.html">소개</a> · <a href="../privacy.html">개인정보처리방침</a> · <a href="mailto:paun.jeong@gmail.com">paun.jeong@gmail.com</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/content/site.js"></script>
+  <script src="../assets/v2/core.js"></script>
+  <script src="../assets/v2/dashboard.js"></script>
+</body>
+</html>
